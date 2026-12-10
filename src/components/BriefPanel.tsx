@@ -30,7 +30,13 @@ export function BriefPanel({ brief }: { readonly brief: Brief }): ReactElement {
         {brief.open.length} decision(s) still “To be confirmed”. The brief only states what the
         client actually wrote.
       </p>
-      <CopyText key={text} label="Draft brief" initial={text} copyLabel="Copy brief" />
+      <CopyText
+        key={text}
+        label="Draft brief"
+        initial={text}
+        copyLabel="Copy brief"
+        fileName="project-brief.txt"
+      />
     </>
   );
 }

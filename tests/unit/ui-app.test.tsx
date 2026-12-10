@@ -127,6 +127,16 @@ describe('<App /> review journey', () => {
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 
+  it('downloads the edited brief as a text file', async () => {
+    const create = vi.fn(() => 'blob:x');
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    await reviewBakery();
+    await userEvent.click(screen.getByRole('tab', { name: /Draft brief/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Download .txt' }));
+    expect(create).toHaveBeenCalledOnce();
+  });
+
   it('copies the brief and the ticked questions; tabs work by keyboard', async () => {
     await reviewBakery();
     screen.getByRole('tab', { name: /Review/ }).focus();
