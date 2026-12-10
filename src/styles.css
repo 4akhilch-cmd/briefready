@@ -547,3 +547,6 @@ legend {
   margin-right: 0.25rem;
   white-space: nowrap;
 }
+.caught li .link {
+  margin-left: 0.4rem;
+}
