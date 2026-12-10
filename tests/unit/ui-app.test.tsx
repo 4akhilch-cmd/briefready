@@ -121,6 +121,10 @@ describe('<App /> review journey', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await userEvent.click(screen.getByRole('button', { name: 'Delete Budget: Around ₹20k' }));
     expect(settled()).toContain('1 of 10');
+    expect(screen.getByText(/Deleted Budget: Around ₹20k/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(settled()).toContain('2 of 10');
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 
   it('copies the brief and the ticked questions; tabs work by keyboard', async () => {

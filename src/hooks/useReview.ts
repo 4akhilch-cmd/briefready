@@ -4,6 +4,7 @@
  * in `src/core` → user edits. Components never call the network themselves.
  */
 import { useState } from 'react';
+import { DECISIONS } from '../core/checklist';
 import { replaceItem, removeItem, type ItemEdit } from '../core/edit';
 import { buildReview } from '../core/review';
 import { rulesProposals } from '../core/rules';
@@ -30,6 +31,10 @@ export interface UseReview {
   /** Applies an edit; false when a note is required but missing. */
   readonly edit: (id: string, change: ItemEdit) => boolean;
   readonly remove: (id: string) => void;
+  /** Description of the last edit or delete that can be undone. */
+  readonly lastChange: string | null;
+  /** Restores the items from before the last edit or delete. */
+  readonly undo: () => void;
   readonly reset: () => void;
   /** True when a review is saved in this browser. */
   readonly hasSaved: boolean;
@@ -66,6 +71,47 @@ function useDraft(storage: DraftStorage | null) {
   return { saved, persist, clear };
 }
 
+/** One step of undo: the items before a change, and what the change was. */
+interface UndoEntry {
+  readonly label: string;
+  readonly items: ReviewResult['items'];
+}
+
+/** Describes an item for the undo message. */
+function describe(result: ReviewResult, id: string, verb: string): string {
+  const item = result.items.find((i) => i.id === id);
+  return item ? `${verb} ${DECISIONS[item.decision].title}: ${item.value}` : verb;
+}
+
+/** Item edits and deletes, with one-step undo. */
+function useItemChanges(state: ReviewState, show: (result: ReviewResult) => void) {
+  const [entry, setEntry] = useState<UndoEntry | null>(null);
+  const current = state.status === 'ready' ? state.result.items : null;
+  const change = (id: string, verb: string, items: ReviewResult['items'] | null): void => {
+    if (state.status !== 'ready' || !items) return;
+    setEntry({ label: describe(state.result, id, verb), items: state.result.items });
+    show({ ...state.result, items });
+  };
+  return {
+    edit: (id: string, itemEdit: ItemEdit): boolean => {
+      const items = current ? replaceItem(current, id, itemEdit) : null;
+      change(id, 'Edited', items);
+      return items !== null;
+    },
+    remove: (id: string): void => {
+      change(id, 'Deleted', current ? removeItem(current, id) : null);
+    },
+    lastChange: entry?.label ?? null,
+    clear: (): void => {
+      setEntry(null);
+    },
+    undo: (): void => {
+      if (state.status === 'ready' && entry) show({ ...state.result, items: entry.items });
+      setEntry(null);
+    },
+  };
+}
+
 /** Options for {@link useReview}; both are injected only in tests. */
 export interface UseReviewOptions {
   readonly fetchFn?: FetchLike;
@@ -87,25 +133,21 @@ export function useReview({
     setState({ status: 'ready', result });
     draft.persist(result);
   };
-  const update = (items: ReviewResult['items']): void => {
-    if (state.status === 'ready') show({ ...state.result, items });
-  };
+  const history = useItemChanges(state, show);
   return {
     state,
     hasSaved: draft.saved !== null,
+    lastChange: history.lastChange,
+    undo: history.undo,
     submit: async (text: string): Promise<void> => {
+      history.clear();
       setState({ status: 'loading' });
       show(await fetchReview(text.trim(), fetchFn));
     },
-    edit: (id, change) => {
-      const items = state.status === 'ready' ? replaceItem(state.result.items, id, change) : null;
-      if (items) update(items);
-      return items !== null;
-    },
-    remove: (id) => {
-      if (state.status === 'ready') update(removeItem(state.result.items, id));
-    },
+    edit: history.edit,
+    remove: history.remove,
     reset: () => {
+      history.clear();
       setState({ status: 'idle' });
     },
     resume: () => {

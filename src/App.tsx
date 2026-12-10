@@ -59,6 +59,8 @@ export function App(props: AppProps = {}): ReactElement {
           result={state.result}
           onEdit={review.edit}
           onRemove={review.remove}
+          lastChange={review.lastChange}
+          onUndo={review.undo}
           onReset={review.reset}
           onClear={review.clearSaved}
         />

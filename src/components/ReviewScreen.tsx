@@ -23,6 +23,8 @@ export interface ReviewScreenProps {
   readonly result: ReviewResult;
   readonly onEdit: (id: string, edit: ItemEdit) => boolean;
   readonly onRemove: (id: string) => void;
+  readonly lastChange: string | null;
+  readonly onUndo: () => void;
   readonly onReset: () => void;
   readonly onClear: () => void;
 }
@@ -98,6 +100,28 @@ function buildTabs(props: ReviewScreenProps, onShow: (span: Span) => void): TabS
   ];
 }
 
+/** Live message for the last change, with an Undo button. */
+function UndoBar({
+  label,
+  onUndo,
+}: {
+  readonly label: string | null;
+  readonly onUndo: () => void;
+}): ReactElement {
+  return (
+    <p className="undo" aria-live="polite">
+      {label ? (
+        <>
+          {label}.{' '}
+          <button type="button" className="link" onClick={onUndo}>
+            Undo
+          </button>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
 /**
  * Renders the full review of one request.
  * @param props See {@link ReviewScreenProps}.
@@ -109,6 +133,7 @@ export function ReviewScreen(props: ReviewScreenProps): ReactElement {
   return (
     <>
       <SummaryBar result={result} onReset={props.onReset} onClear={props.onClear} />
+      <UndoBar label={props.lastChange} onUndo={props.onUndo} />
       <div className="layout">
         <div>
           <OriginalRequest request={result.request} highlight={highlight} />
