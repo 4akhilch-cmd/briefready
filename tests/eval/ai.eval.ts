@@ -123,6 +123,7 @@ it.skipIf(!client)('real Gemini: zero unbacked Confirmed items across 20 fixture
         unbacked: 0,
         agree: 0,
         total: 0,
+        misses: [],
         error: String(error).slice(0, 80),
       });
     }
