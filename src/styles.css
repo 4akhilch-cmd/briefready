@@ -550,3 +550,12 @@ legend {
 .caught li .link {
   margin-left: 0.4rem;
 }
+.audit {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+  background: var(--paper);
+  padding: 0.5rem 0.6rem;
+  margin: 0 0 0.4rem;
+}

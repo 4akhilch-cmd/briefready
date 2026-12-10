@@ -7,7 +7,7 @@ import { useState, type ReactElement } from 'react';
 import { buildBrief } from '../core/brief';
 import type { ItemEdit } from '../core/edit';
 import { buildQuestions } from '../core/questions';
-import { settledCount } from '../core/review';
+import { auditSummary, settledCount } from '../core/review';
 import { reviewWarnings } from '../core/warnings';
 import type { ReviewResult, Span } from '../core/types';
 import { AssumptionsLog } from './AssumptionsLog';
@@ -112,7 +112,11 @@ export function ReviewScreen(props: ReviewScreenProps): ReactElement {
       <div className="layout">
         <div>
           <OriginalRequest request={result.request} highlight={highlight} />
-          <AssumptionsLog caught={result.caught} onShow={setHighlight} />
+          <AssumptionsLog
+            caught={result.caught}
+            audit={auditSummary(result)}
+            onShow={setHighlight}
+          />
         </div>
         <Tabs tabs={buildTabs(props, setHighlight)} />
       </div>

@@ -91,6 +91,11 @@ describe('<App /> review journey', () => {
     expect(settled()).toContain('2 of 9');
     expect(screen.getByRole('heading', { name: 'AI assumptions caught (2)' })).toBeTruthy();
     expect(screen.getByText(/Dropped/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Gemini proposed 5 item\(s\). Code kept 3 as proposed, changed 1 and dropped 1/,
+      ),
+    ).toBeTruthy();
     await userEvent.click(screen.getAllByRole('button', { name: 'Show in request' })[0]!);
     expect(document.querySelector('mark')?.textContent).toBe('modern');
     expect(screen.getByRole('heading', { name: /Missing/ }).textContent).toBe('Missing (4)');
@@ -144,7 +149,7 @@ describe('<App /> review journey', () => {
   it('falls back to keyword rules when the network fails, and resets', async () => {
     await reviewBakery(() => Promise.reject(new Error('offline')));
     expect(screen.getByText(/keyword rules made this review/)).toBeTruthy();
-    expect(screen.getByText(/Nothing caught/)).toBeTruthy();
+    expect(screen.getByText(/AI was not used for this review/)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'New request' }));
     expect(screen.getByLabelText('Client request')).toBeTruthy();
   });

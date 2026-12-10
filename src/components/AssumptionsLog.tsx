@@ -1,6 +1,7 @@
 /**
  * @module components/AssumptionsLog
- * "AI assumptions caught": every proposal the checks dropped or downgraded.
+ * "AI assumptions caught": an audit line plus every proposal the checks
+ * dropped or changed.
  */
 import type { ReactElement } from 'react';
 import { DECISIONS } from '../core/checklist';
@@ -9,6 +10,8 @@ import type { CaughtAssumption, Span } from '../core/types';
 /** Props for {@link AssumptionsLog}. */
 export interface AssumptionsLogProps {
   readonly caught: readonly CaughtAssumption[];
+  /** Audit line from {@link auditSummary}. */
+  readonly audit: string;
   readonly onShow: (span: Span) => void;
 }
 
@@ -17,13 +20,11 @@ export interface AssumptionsLogProps {
  * @param props See {@link AssumptionsLogProps}.
  * @returns The log section.
  */
-export function AssumptionsLog({ caught, onShow }: AssumptionsLogProps): ReactElement {
+export function AssumptionsLog({ caught, audit, onShow }: AssumptionsLogProps): ReactElement {
   return (
     <section aria-labelledby="caught-heading" className="card caught">
       <h2 id="caught-heading">AI assumptions caught ({caught.length})</h2>
-      {caught.length === 0 ? (
-        <p className="hint">Nothing caught: every AI item was backed by the client’s words.</p>
-      ) : null}
+      <p className="audit">{audit}</p>
       <ul>
         {caught.map((c, i) => (
           <li key={`${c.decision}-${String(i)}`}>

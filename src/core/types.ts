@@ -79,4 +79,6 @@ export interface ReviewResult {
   readonly mode: ReviewMode;
   readonly items: readonly ReviewItem[];
   readonly caught: readonly CaughtAssumption[];
+  /** How many items the model proposed (AI mode), for the audit line. */
+  readonly proposed?: number;
 }

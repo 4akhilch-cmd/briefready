@@ -43,6 +43,7 @@ const ResultSchema = z.object({
   mode: z.enum(['ai', 'rules']),
   items: z.array(ItemSchema),
   caught: z.array(CaughtSchema),
+  proposed: z.number().int().min(0).optional(),
 });
 
 /** Browser storage if available (private mode or SSR may block it). */

@@ -25,7 +25,8 @@ export function buildReview({ request, proposals, mode }: ReviewInput): ReviewRe
   const items = [...withVague, ...missingItems(checklist, withVague)];
   const order = (d: DecisionId) => checklist.indexOf(d);
   items.sort((a, b) => order(a.decision) - order(b.decision));
-  return { request, projectType, mode, items, caught: mode === 'ai' ? verified.caught : [] };
+  if (mode !== 'ai') return { request, projectType, mode, items, caught: [] };
+  return { request, projectType, mode, items, caught: verified.caught, proposed: proposals.length };
 }
 
 /** Unclear items for vague phrases whose decision has no Confirmed item yet. */
@@ -81,4 +82,19 @@ export function settledCount(result: Pick<ReviewResult, 'projectType' | 'items'>
   const checklist = checklistFor(result.projectType);
   const settled = checklist.filter((d) => isSettled(result.items, d)).length;
   return { settled, total: checklist.length };
+}
+
+/** One-line audit of what the code did to the model's proposals. */
+export function auditSummary(
+  result: Pick<ReviewResult, 'mode' | 'caught' | 'items' | 'proposed'>,
+): string {
+  const missing = result.items.filter((i) => i.label === 'missing').length;
+  const added = `${String(missing)} Missing decision(s) came from the fixed checklist, not the AI.`;
+  if (result.mode !== 'ai' || result.proposed === undefined) {
+    return `AI was not used for this review: keyword rules quoted the client directly. ${added}`;
+  }
+  const dropped = result.caught.filter((c) => c.kind === 'dropped').length;
+  const changed = result.caught.length - dropped;
+  const kept = Math.max(0, result.proposed - dropped - changed);
+  return `Gemini proposed ${String(result.proposed)} item(s). Code kept ${String(kept)} as proposed, changed ${String(changed)} and dropped ${String(dropped)}. ${added}`;
 }
