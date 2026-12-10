@@ -19,7 +19,8 @@
     "check": "npm run lint && npm run dupes && npm run typecheck && npm run test:coverage && npm run build && npm run e2e",
     "demo": "playwright test --config=demo.config.ts",
     "summary": "node scripts/summary.mjs",
-    "dupes": "jscpd --config .jscpd.json"
+    "dupes": "jscpd --config .jscpd.json",
+    "eval": "vitest run --config vitest.eval.config.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
