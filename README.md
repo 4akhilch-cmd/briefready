@@ -13,14 +13,14 @@ Freelancers and small teams get project requests by chat or email that leave out
 
 ## What it does (Round 2: all working)
 
-1. **Paste a request** (or try one of 3 samples). Nothing is stored.
+1. **Paste a request** (or try one of 3 samples). Nothing is stored on a server; your last review stays only in this browser (Resume / Clear).
 2. **Original request, side by side.** The client's words are shown unchanged; "Show in request" highlights the exact quote behind any item.
 3. **Four labels.** Confirmed (quoted), Unclear (vague or tentative), Missing (never mentioned), Not wanted ("no login").
-4. **"AI assumptions caught" log.** Every AI item that was dropped (quote not in the request) or changed (vague / negated / hedged) is listed with the reason.
-5. **Fixed checklist.** 9 decisions for web/app work, 6 for anything else (auto-detected). Missing items come from the checklist, never from the AI.
-6. **Edit everything.** Change text or labels, delete items. Upgrading an item to Confirmed requires a note and shows as `[User-noted]`.
-7. **Draft brief.** Confirmed-only, with a deliverables checklist and every open decision as "To be confirmed". Editable, one-click copy.
-8. **Client questions.** Ranked by rework risk, top 6 ticked, editable, one-click copy.
+4. **"AI assumptions caught" log.** Every AI item that was dropped (quote not in the request) or changed (vague / negated / hedged) is listed with the reason, under an audit line (proposed / kept / changed / dropped).
+5. **Fixed checklist.** 10 decisions for web/app work, 7 for anything else, including **Revisions & changes** (the #1 cause of scope creep) (auto-detected). Missing items come from the checklist, never from the AI.
+6. **Edit everything.** Change text or labels, delete items. Upgrading an item to Confirmed requires a note and shows as `[User-noted]`. One-step **Undo** for any edit or delete.
+7. **Draft brief.** Confirmed-only, with a deliverables checklist and every open decision as "To be confirmed". Editable, one-click copy, **Download .txt**.
+8. **Client questions.** Ranked by rework risk, top 6 ticked, editable, one-click copy. Tentative items ("maybe a blog") get a "first version or later?" question.
 9. **Never breaks in judging.** If Gemini is unavailable or rate-limited, keyword rules produce the review (with a notice), and the same checks still apply.
 
 ## How it works: the AI proposes, code decides
@@ -43,7 +43,7 @@ The model never decides a final label. Prompt-only "please don't hallucinate" is
 
 - **20-request fixture suite** (`tests/fixtures/requests.ts`, synthetic test inputs): web, non-web, negation, hedges, Hinglish, prompt injection, near-empty, long requests. Result: **0 Confirmed items without a matching quote**; rules-only mode gets every expected label right.
 - **Adversarial AI test:** invented quotes on all 20 requests are dropped 100% of the time.
-- `npm run check`: ESLint (strict, 40-line functions, complexity caps), no duplicate code, typecheck, 79 unit tests at ≥ 99% coverage, build, Playwright end-to-end journey with axe accessibility checks at desktop and 360 px.
+- `npm run check`: ESLint (strict, 40-line functions, complexity caps), no duplicate code, typecheck, 89 unit tests at ≥ 99% coverage, build, Playwright end-to-end journey with axe accessibility checks at desktop and 360 px.
 
 ## Tech, APIs and models
 
