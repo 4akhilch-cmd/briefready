@@ -22,13 +22,15 @@ interface Decision {
 
 const QUOTE_NOT_FOUND = 'quote not found in the client message';
 
+/** Reason given when tentative wording ("maybe") makes an item Unclear. */
+export const HEDGE_REASON = 'tentative wording (maybe / if possible)';
+
 /** Applies checks B and C to a proposal whose quote was found. */
 export function decideLabel(request: string, proposal: Proposal, span: Span): Decision {
   const context = classifyContext(request, span);
   if (context === 'negated')
     return { label: 'excluded', reason: 'client said they do not want this' };
-  if (context === 'hedged')
-    return { label: 'unclear', reason: 'tentative wording (maybe / if possible)' };
+  if (context === 'hedged') return { label: 'unclear', reason: HEDGE_REASON };
   if (proposal.label === 'confirmed' && isVagueOnly(proposal.value)) {
     return { label: 'unclear', reason: 'vague wording with no concrete detail' };
   }

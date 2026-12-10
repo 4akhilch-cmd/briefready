@@ -84,17 +84,22 @@ export function settledCount(result: Pick<ReviewResult, 'projectType' | 'items'>
   return { settled, total: checklist.length };
 }
 
+/** "1 item" / "3 items". */
+function count(n: number, noun: string): string {
+  return `${String(n)} ${noun}${n === 1 ? '' : 's'}`;
+}
+
 /** One-line audit of what the code did to the model's proposals. */
 export function auditSummary(
   result: Pick<ReviewResult, 'mode' | 'caught' | 'items' | 'proposed'>,
 ): string {
   const missing = result.items.filter((i) => i.label === 'missing').length;
-  const added = `${String(missing)} Missing decision(s) came from the fixed checklist, not the AI.`;
+  const added = `${count(missing, 'Missing decision')} came from the fixed checklist, not the AI.`;
   if (result.mode !== 'ai' || result.proposed === undefined) {
     return `AI was not used for this review: keyword rules quoted the client directly. ${added}`;
   }
   const dropped = result.caught.filter((c) => c.kind === 'dropped').length;
   const changed = result.caught.length - dropped;
   const kept = Math.max(0, result.proposed - dropped - changed);
-  return `Gemini proposed ${String(result.proposed)} item(s). Code kept ${String(kept)} as proposed, changed ${String(changed)} and dropped ${String(dropped)}. ${added}`;
+  return `Gemini proposed ${count(result.proposed, 'item')}. Code kept ${String(kept)} as proposed, changed ${String(changed)} and dropped ${String(dropped)}. ${added}`;
 }

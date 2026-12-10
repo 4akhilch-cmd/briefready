@@ -21,8 +21,9 @@ function RequestHint({
 }): ReactElement {
   return (
     <p id={id} className="hint">
-      {length} / {API.maxUserInputChars} characters. Privacy: nothing is stored; remove names, phone
-      numbers and confidential details before pasting.
+      {length} / {API.maxUserInputChars} characters. Privacy: the text goes to Google Gemini for the
+      review and is not stored on our server; your last review stays in this browser until you clear
+      it. Remove names, phone numbers and confidential details before pasting.
     </p>
   );
 }

@@ -158,3 +158,18 @@ describe('revisions decision', () => {
     expect(b.items.find((i) => i.decision === 'revisions')?.label).toBe('unclear');
   });
 });
+
+describe('hedged question', () => {
+  it('asks whether tentative items belong in the first version', () => {
+    const request = 'Need a website for my shop, maybe a blog later.';
+    const review = buildReview({
+      request,
+      proposals: [{ decision: 'features', label: 'confirmed', value: 'Blog', quote: 'a blog' }],
+      mode: 'ai',
+    });
+    const texts = buildQuestions(review.items).map((q) => q.text);
+    expect(texts).toContain(
+      'You said "a blog" — should this be in the first version, or left for later?',
+    );
+  });
+});

@@ -4,6 +4,7 @@
  */
 import { DECISIONS } from './checklist';
 import type { ClientQuestion, ReviewItem } from './types';
+import { HEDGE_REASON } from './verify';
 
 /** How many top questions are ticked for copying by default. */
 export const TICKED_BY_DEFAULT = 6;
@@ -22,9 +23,10 @@ export function buildQuestions(items: readonly ReviewItem[]): ClientQuestion[] {
 
 function questionText(item: ReviewItem): string {
   const info = DECISIONS[item.decision];
-  return item.label === 'unclear' && item.quote
-    ? info.unclearQuestion(item.quote)
-    : info.missingQuestion;
+  if (item.label !== 'unclear' || !item.quote) return info.missingQuestion;
+  return item.reason === HEDGE_REASON
+    ? `You said "${item.quote}" — should this be in the first version, or left for later?`
+    : info.unclearQuestion(item.quote);
 }
 
 /** Plain text of the ticked questions, numbered, ready to paste into chat. */

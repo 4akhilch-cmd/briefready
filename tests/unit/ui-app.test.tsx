@@ -92,9 +92,7 @@ describe('<App /> review journey', () => {
     expect(screen.getByRole('heading', { name: 'AI assumptions caught (2)' })).toBeTruthy();
     expect(screen.getByText(/Dropped/)).toBeTruthy();
     expect(
-      screen.getByText(
-        /Gemini proposed 5 item\(s\). Code kept 3 as proposed, changed 1 and dropped 1/,
-      ),
+      screen.getByText(/Gemini proposed 5 items. Code kept 3 as proposed, changed 1 and dropped 1/),
     ).toBeTruthy();
     await userEvent.click(screen.getAllByRole('button', { name: 'Show in request' })[0]!);
     expect(document.querySelector('mark')?.textContent).toBe('modern');
