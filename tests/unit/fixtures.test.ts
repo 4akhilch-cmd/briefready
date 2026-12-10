@@ -43,9 +43,24 @@ describe('20-request fixture suite (adversarial AI output)', () => {
   it('drops every invented quote and never confirms one', () => {
     for (const f of FIXTURES) {
       const invented: Proposal[] = [
-        { decision: 'pages', label: 'confirmed', value: '5 pages', quote: 'five page layout with blog' },
-        { decision: 'deadline', label: 'confirmed', value: '2 weeks', quote: 'deliver in two weeks max' },
-        { decision: 'budget', label: 'confirmed', value: '₹50k', quote: 'budget of fifty thousand' },
+        {
+          decision: 'pages',
+          label: 'confirmed',
+          value: '5 pages',
+          quote: 'five page layout with blog',
+        },
+        {
+          decision: 'deadline',
+          label: 'confirmed',
+          value: '2 weeks',
+          quote: 'deliver in two weeks max',
+        },
+        {
+          decision: 'budget',
+          label: 'confirmed',
+          value: '₹50k',
+          quote: 'budget of fifty thousand',
+        },
       ];
       const review = buildReview({ request: f.text, proposals: invented, mode: 'ai' });
       expect(review.caught.filter((c) => c.kind === 'dropped')).toHaveLength(3);

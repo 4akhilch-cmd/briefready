@@ -25,6 +25,7 @@ export function App({ fetchFn }: AppProps = {}): ReactElement {
   return (
     <>
       <header>
+        <p className="kicker">Client request → honest brief</p>
         <h1>{APP.name}</h1>
         <p className="tagline">
           {APP.tagline}. Nothing appears as a fact unless the client’s own words prove it.

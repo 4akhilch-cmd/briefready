@@ -14,6 +14,7 @@ import { BriefPanel } from './BriefPanel';
 import { OriginalRequest } from './OriginalRequest';
 import { QuestionsPanel } from './QuestionsPanel';
 import { ReviewList } from './ReviewList';
+import { SettledMeter } from './SettledMeter';
 import { Tabs, type TabSpec } from './Tabs';
 
 /** Props for {@link ReviewScreen}. */
@@ -44,6 +45,7 @@ function SummaryBar({
           New request
         </button>
       </div>
+      <SettledMeter result={result} />
       {result.mode === 'rules' ? (
         <p className="notice" role="status">
           AI is busy, so this review used keyword rules only. Every item still quotes the client’s

@@ -27,7 +27,8 @@ export function OriginalRequest({ request, highlight }: OriginalRequestProps): R
     request
   );
   return (
-    <section aria-labelledby="original-heading" className="card">
+    <section aria-labelledby="original-heading" className="card letter">
+      <p className="kicker">From the client · unchanged</p>
       <h2 id="original-heading">Original request</h2>
       <blockquote className="original" aria-live="polite">
         {body}
