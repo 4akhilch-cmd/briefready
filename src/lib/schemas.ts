@@ -1,36 +1,71 @@
 /**
  * @module lib/schemas
- * Shared response types and zod schemas for the API.
+ * Shared request/response types and zod schemas for `/api/review`.
  */
 import { Type, type Schema } from '@google/genai';
 import { z } from 'zod';
 import { API } from '../config';
+import type { DecisionId, Proposal } from '../core/types';
 
-/** Whether a response came from Gemini or the deterministic fallback. */
+/** Whether proposals came from Gemini or the keyword rules. */
 export type ResponseSource = 'ai' | 'fallback';
 
-/** Request body for `/api/ask`. Unknown fields are rejected. */
-export const AskRequestSchema = z.strictObject({
-  question: z.string().trim().min(1).max(API.maxUserInputChars),
+/** Every decision id the model may use. */
+export const DECISION_IDS = [
+  'deliverable',
+  'features',
+  'pages',
+  'content',
+  'deadline',
+  'budget',
+  'hosting',
+  'style',
+  'done',
+] as const satisfies readonly DecisionId[];
+
+/** Request body for `/api/review`. Unknown fields are rejected. */
+export const ReviewRequestSchema = z.strictObject({
+  text: z.string().trim().min(API.minRequestChars).max(API.maxUserInputChars),
 });
 
-/** Parsed `/api/ask` request. */
-export type AskRequest = z.infer<typeof AskRequestSchema>;
+/** Parsed `/api/review` request. */
+export type ReviewRequest = z.infer<typeof ReviewRequestSchema>;
 
-/** Schema the model's JSON answer must match. */
-export const AskModelOutputSchema = z.strictObject({
-  answer: z.string().min(1),
+const ProposalSchema = z.object({
+  decision: z.enum(DECISION_IDS),
+  label: z.enum(['confirmed', 'unclear']),
+  value: z.string().min(1).max(API.maxQuoteChars),
+  quote: z.string().min(1).max(API.maxQuoteChars),
 });
 
-/** `/api/ask` response. */
-export interface AskResponse {
+/** Schema the model's JSON must match. */
+export const ReviewModelOutputSchema = z.object({
+  items: z.array(ProposalSchema).max(API.maxProposals),
+});
+
+/** `/api/review` response: unverified proposals; the browser runs the checks. */
+export interface ReviewResponse {
   readonly source: ResponseSource;
-  readonly answer: string;
+  readonly proposals: readonly Proposal[];
 }
 
-/** Gemini response schema matching {@link AskModelOutputSchema}. */
-export const ASK_GEMINI_SCHEMA: Schema = {
+/** Gemini response schema matching {@link ReviewModelOutputSchema}. */
+export const REVIEW_GEMINI_SCHEMA: Schema = {
   type: Type.OBJECT,
-  required: ['answer'],
-  properties: { answer: { type: Type.STRING } },
+  required: ['items'],
+  properties: {
+    items: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['decision', 'label', 'value', 'quote'],
+        properties: {
+          decision: { type: Type.STRING, enum: [...DECISION_IDS] },
+          label: { type: Type.STRING, enum: ['confirmed', 'unclear'] },
+          value: { type: Type.STRING },
+          quote: { type: Type.STRING },
+        },
+      },
+    },
+  },
 };

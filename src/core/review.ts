@@ -32,7 +32,11 @@ export function buildReview({ request, proposals, mode }: ReviewInput): ReviewRe
 function vagueItems(request: string, items: readonly ReviewItem[]): ReviewItem[] {
   const covered = (d: DecisionId) => items.some((i) => i.decision === d && i.label === 'confirmed');
   return findVagueTerms(request)
-    .filter((hit) => !covered(hit.decision) && !items.some((i) => i.decision === hit.decision && overlaps(i, hit.span)))
+    .filter(
+      (hit) =>
+        !covered(hit.decision) &&
+        !items.some((i) => i.decision === hit.decision && overlaps(i, hit.span)),
+    )
     .map((hit) => ({
       id: `${hit.decision}-vague`,
       decision: hit.decision,
@@ -49,7 +53,10 @@ function overlaps(item: ReviewItem, span: { start: number; end: number }): boole
 }
 
 /** Missing items for checklist decisions that have no item at all. */
-function missingItems(checklist: readonly DecisionId[], items: readonly ReviewItem[]): ReviewItem[] {
+function missingItems(
+  checklist: readonly DecisionId[],
+  items: readonly ReviewItem[],
+): ReviewItem[] {
   return checklist
     .filter((d) => !items.some((i) => i.decision === d))
     .map((d) => ({
@@ -62,10 +69,15 @@ function missingItems(checklist: readonly DecisionId[], items: readonly ReviewIt
 }
 
 /** Counts checklist decisions settled by a Confirmed or Excluded item. */
-export function settledCount(result: Pick<ReviewResult, 'projectType' | 'items'>): { settled: number; total: number } {
+export function settledCount(result: Pick<ReviewResult, 'projectType' | 'items'>): {
+  settled: number;
+  total: number;
+} {
   const checklist = checklistFor(result.projectType);
   const settled = checklist.filter((d) =>
-    result.items.some((i) => i.decision === d && (i.label === 'confirmed' || i.label === 'excluded')),
+    result.items.some(
+      (i) => i.decision === d && (i.label === 'confirmed' || i.label === 'excluded'),
+    ),
   ).length;
   return { settled, total: checklist.length };
 }

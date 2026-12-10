@@ -1,15 +1,32 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+const PROPOSALS = [
+  {
+    decision: 'deliverable',
+    label: 'confirmed',
+    value: 'Bakery website',
+    quote: 'website for my bakery',
+  },
+  { decision: 'features', label: 'confirmed', value: 'Menu display', quote: 'show our menu' },
+  {
+    decision: 'features',
+    label: 'unclear',
+    value: 'Cake ordering',
+    quote: 'let people order cakes',
+  },
+  { decision: 'budget', label: 'confirmed', value: 'Around ₹20k', quote: 'budget is around ₹20k' },
+  { decision: 'pages', label: 'confirmed', value: '5 pages', quote: '5-page layout' },
+];
 
 test.beforeEach(async ({ page }) => {
   // Mock the API so e2e never needs a Gemini key.
-  await page.route('**/api/ask', (route) =>
-    route.fulfill({ json: { source: 'ai', answer: 'Mocked answer.' } }),
+  await page.route('**/api/review', (route) =>
+    route.fulfill({ json: { source: 'ai', proposals: PROPOSALS } }),
   );
 });
 
-test('zero serious/critical WCAG 2.2 AA violations, no horizontal overflow', async ({ page }) => {
-  await page.goto('/');
+async function expectAccessible(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -21,11 +38,27 @@ test('zero serious/critical WCAG 2.2 AA violations, no horizontal overflow', asy
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(1);
+}
+
+test('start screen: zero serious WCAG 2.2 AA violations, no overflow', async ({ page }) => {
+  await page.goto('/');
+  await expectAccessible(page);
 });
 
-test('main journey: ask a question and see the answer', async ({ page }) => {
+test('main journey: sample → review → highlight → brief → questions', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Your question').fill('What is this app?');
-  await page.getByRole('button', { name: 'Ask' }).click();
-  await expect(page.getByRole('status')).toHaveText('Mocked answer.');
+  await page.getByRole('button', { name: 'Bakery website' }).click();
+  await page.getByRole('button', { name: 'Review request' }).click();
+  await expect(page.getByText(/decisions settled/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /AI assumptions caught \(1\)/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Show in request' }).first().click();
+  await expect(page.locator('mark')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('tab', { name: 'Draft brief' }).click();
+  await expect(page.getByRole('textbox', { name: /Draft brief/ })).toContainText(
+    'Deliverables checklist:',
+  );
+  await page.getByRole('tab', { name: /Questions/ }).click();
+  await expect(page.getByRole('textbox', { name: /Message to the client/ })).toContainText('1.');
+  await expectAccessible(page);
 });

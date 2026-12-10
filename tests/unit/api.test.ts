@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createAskHandler, type AskHandlerDeps } from '../../api/ask';
+import { createReviewHandler, type ReviewHandlerDeps } from '../../api/review';
 import { createHealthHandler, type HealthResponse } from '../../api/health';
-import { fallbackAnswer } from '../../src/core/fallback';
 import type { GeminiClient } from '../../src/lib/gemini';
 import type { ApiHandler, ApiResponse } from '../../src/lib/http';
 import { SlidingWindowRateLimiter } from '../../src/lib/ratelimit';
-import type { AskResponse } from '../../src/lib/schemas';
+import type { ReviewResponse } from '../../src/lib/schemas';
 
 async function invoke(
   handler: ApiHandler,
@@ -34,16 +33,9 @@ function fakeClient(generateJson: GeminiClient['generateJson']): GeminiClient {
   };
 }
 
-function askWith(getClient: AskHandlerDeps['getClient']): ApiHandler {
-  return createAskHandler({ getClient, rateLimiter: new SlidingWindowRateLimiter() });
+function reviewWith(getClient: ReviewHandlerDeps['getClient']): ApiHandler {
+  return createReviewHandler({ getClient, rateLimiter: new SlidingWindowRateLimiter() });
 }
-
-describe('core/fallback', () => {
-  it('counts words with correct plural', () => {
-    expect(fallbackAnswer('hi')).toContain('1 word;');
-    expect(fallbackAnswer(' a  b ')).toContain('2 words');
-  });
-});
 
 describe('api/health', () => {
   it('never exposes the key', async () => {
@@ -55,67 +47,104 @@ describe('api/health', () => {
   });
 });
 
-describe('api/ask', () => {
-  it('returns the sanitised AI answer', async () => {
-    const gen = vi.fn().mockResolvedValue({ answer: '<b>Hello</b> there' });
+const TEXT = 'Need a website for my gym by 5 March, budget ₹30k.';
+const PROPOSAL = {
+  decision: 'deliverable',
+  label: 'confirmed',
+  value: 'Gym website',
+  quote: 'website for my gym',
+};
+
+describe('api/review', () => {
+  it('returns cleaned AI proposals', async () => {
+    const gen = vi
+      .fn()
+      .mockResolvedValue({ items: [{ ...PROPOSAL, value: '<b>Gym</b> website' }] });
     const res = await invoke(
-      askWith(() => fakeClient(gen)),
+      reviewWith(() => fakeClient(gen)),
       'POST',
-      { question: 'Hi?' },
+      { text: TEXT },
     );
     expect(res.status).toBe(200);
-    expect(res.body as AskResponse).toEqual({ source: 'ai', answer: 'Hello there' });
+    expect(res.body as ReviewResponse).toEqual({ source: 'ai', proposals: [PROPOSAL] });
   });
 
-  it('falls back with no key, on errors and on empty output', async () => {
-    const noKey = await invoke(
-      askWith(() => null),
-      'POST',
-      { question: 'Hi?' },
-    );
-    expect((noKey.body as AskResponse).source).toBe('fallback');
+  it('falls back to keyword rules with no key, on errors and on empty output', async () => {
+    const noKey = (
+      await invoke(
+        reviewWith(() => null),
+        'POST',
+        { text: TEXT },
+      )
+    ).body as ReviewResponse;
+    expect(noKey.source).toBe('fallback');
+    expect(noKey.proposals.map((p) => p.decision)).toEqual(['deliverable', 'budget', 'deadline']);
     const boom = fakeClient(vi.fn().mockRejectedValue(new Error('boom')));
-    const err = await invoke(
-      askWith(() => boom),
-      'POST',
-      { question: 'Hi?' },
+    expect(
+      (
+        (
+          await invoke(
+            reviewWith(() => boom),
+            'POST',
+            { text: TEXT },
+          )
+        ).body as ReviewResponse
+      ).source,
+    ).toBe('fallback');
+    const empty = fakeClient(
+      vi.fn().mockResolvedValue({ items: [{ ...PROPOSAL, quote: '<i></i>' }] }),
     );
-    expect((err.body as AskResponse).source).toBe('fallback');
-    const empty = fakeClient(vi.fn().mockResolvedValue({ answer: '<i></i>' }));
-    const blank = await invoke(
-      askWith(() => empty),
-      'POST',
-      { question: 'Hi?' },
-    );
-    expect((blank.body as AskResponse).source).toBe('fallback');
+    expect(
+      (
+        (
+          await invoke(
+            reviewWith(() => empty),
+            'POST',
+            { text: TEXT },
+          )
+        ).body as ReviewResponse
+      ).source,
+    ).toBe('fallback');
   });
 
-  it('rejects bad input with 400', async () => {
-    const res = await invoke(
-      askWith(() => null),
-      'POST',
-      { question: '', extra: 1 },
-    );
-    expect(res.status).toBe(400);
+  it('rejects too-short or extra-field input with 400', async () => {
+    expect(
+      (
+        await invoke(
+          reviewWith(() => null),
+          'POST',
+          { text: 'hi' },
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await invoke(
+          reviewWith(() => null),
+          'POST',
+          { text: TEXT, extra: 1 },
+        )
+      ).status,
+    ).toBe(400);
   });
 });
 
 describe('api defaults and cache', () => {
-  it('ask works with default deps (no key -> fallback) and serves repeats from cache', async () => {
+  it('serves repeats from cache and works with default deps', async () => {
     const { TtlLruCache } = await import('../../src/lib/cache');
-    const gen = vi.fn().mockResolvedValue({ answer: 'Cached' });
-    const handler = createAskHandler({
+    const gen = vi.fn().mockResolvedValue({ items: [PROPOSAL] });
+    const handler = createReviewHandler({
       getClient: () => fakeClient(gen),
-      cache: new TtlLruCache<AskResponse>(),
+      cache: new TtlLruCache<ReviewResponse>(),
       rateLimiter: new SlidingWindowRateLimiter(),
     });
-    await invoke(handler, 'POST', { question: 'Same?' });
-    await invoke(handler, 'POST', { question: 'Same?' });
+    await invoke(handler, 'POST', { text: TEXT });
+    await invoke(handler, 'POST', { text: TEXT });
     expect(gen).toHaveBeenCalledTimes(1);
     const prev = process.env['GEMINI_API_KEY'];
     delete process.env['GEMINI_API_KEY'];
-    const res = await invoke(createAskHandler(), 'POST', { question: 'Hi?' });
-    expect((res.body as AskResponse).source).toBe('fallback');
+    const res = await invoke(createReviewHandler(), 'POST', { text: TEXT });
+    expect((res.body as ReviewResponse).source).toBe('fallback');
     if (prev !== undefined) process.env['GEMINI_API_KEY'] = prev;
   });
 

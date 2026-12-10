@@ -31,7 +31,11 @@ export function applyEdit(item: ReviewItem, edit: ItemEdit): ReviewItem | null {
 }
 
 /** Replaces one item by id; unknown ids leave the list unchanged. */
-export function replaceItem(items: readonly ReviewItem[], id: string, edit: ItemEdit): ReviewItem[] | null {
+export function replaceItem(
+  items: readonly ReviewItem[],
+  id: string,
+  edit: ItemEdit,
+): ReviewItem[] | null {
   const target = items.find((i) => i.id === id);
   if (!target) return [...items];
   const updated = applyEdit(target, edit);

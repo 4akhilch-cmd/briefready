@@ -18,21 +18,80 @@ export const VAGUE_FAMILIES: readonly VagueFamily[] = [
   {
     decision: 'deadline',
     reason: 'timing word with no date',
-    phrases: ['as soon as possible', 'very quickly', 'quickly', 'asap', 'urgent', 'urgently', 'soon', 'fast', 'quick'],
+    phrases: [
+      'as soon as possible',
+      'very quickly',
+      'quickly',
+      'asap',
+      'urgent',
+      'urgently',
+      'soon',
+      'fast',
+      'quick',
+    ],
   },
   {
     decision: 'style',
     reason: 'style word with no example',
-    phrases: ['user friendly', 'eye catching', 'modern', 'sleek', 'clean', 'simple', 'nice', 'beautiful', 'professional', 'attractive', 'stylish', 'premium', 'cool', 'good looking', 'minimal', 'fancy'],
+    phrases: [
+      'user friendly',
+      'eye catching',
+      'modern',
+      'sleek',
+      'clean',
+      'simple',
+      'nice',
+      'beautiful',
+      'professional',
+      'attractive',
+      'stylish',
+      'premium',
+      'cool',
+      'good looking',
+      'minimal',
+      'fancy',
+    ],
   },
   {
     decision: 'budget',
     reason: 'budget word with no amount',
-    phrases: ['low budget', 'reasonable', 'affordable', 'cheap', 'budget friendly', 'not too expensive'],
+    phrases: [
+      'low budget',
+      'reasonable',
+      'affordable',
+      'cheap',
+      'budget friendly',
+      'not too expensive',
+    ],
   },
 ];
 
-const FILLER = new Set(['a', 'an', 'the', 'and', 'very', 'really', 'super', 'more', 'bit', 'quite', 'look', 'looking', 'design', 'style', 'feel', 'it', 'should', 'be', 'is', 'possible', 'as', 'deadline', 'delivery', 'timeline']);
+const FILLER = new Set([
+  'a',
+  'an',
+  'the',
+  'and',
+  'very',
+  'really',
+  'super',
+  'more',
+  'bit',
+  'quite',
+  'look',
+  'looking',
+  'design',
+  'style',
+  'feel',
+  'it',
+  'should',
+  'be',
+  'is',
+  'possible',
+  'as',
+  'deadline',
+  'delivery',
+  'timeline',
+]);
 
 const VAGUE_WORDS = new Set(VAGUE_FAMILIES.flatMap((f) => f.phrases.flatMap((p) => words(p))));
 
@@ -64,7 +123,12 @@ function firstHit(request: string, family: VagueFamily): VagueHit | null {
   for (const phrase of family.phrases) {
     const span = findQuote(request, phrase);
     if (span) {
-      return { decision: family.decision, phrase: request.slice(span.start, span.end), reason: family.reason, span };
+      return {
+        decision: family.decision,
+        phrase: request.slice(span.start, span.end),
+        reason: family.reason,
+        span,
+      };
     }
   }
   return null;

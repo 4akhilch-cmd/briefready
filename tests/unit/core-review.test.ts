@@ -8,9 +8,19 @@ const BAKERY =
   'Hi, I need a modern website for my bakery quickly. It should show our menu and let people order cakes. My budget is around ₹20k.';
 
 const AI_PROPOSALS: Proposal[] = [
-  { decision: 'deliverable', label: 'confirmed', value: 'Bakery website', quote: 'website for my bakery' },
+  {
+    decision: 'deliverable',
+    label: 'confirmed',
+    value: 'Bakery website',
+    quote: 'website for my bakery',
+  },
   { decision: 'features', label: 'confirmed', value: 'Menu display', quote: 'show our menu' },
-  { decision: 'features', label: 'unclear', value: 'Cake ordering', quote: 'let people order cakes' },
+  {
+    decision: 'features',
+    label: 'unclear',
+    value: 'Cake ordering',
+    quote: 'let people order cakes',
+  },
   { decision: 'budget', label: 'confirmed', value: 'Around ₹20k', quote: 'budget is around ₹20k' },
   { decision: 'style', label: 'confirmed', value: 'modern', quote: 'modern' },
   { decision: 'pages', label: 'confirmed', value: '5 pages', quote: '5-page layout' },
@@ -48,7 +58,9 @@ describe('buildReview — bakery worked example', () => {
 
   it('keeps highlight spans on the exact original characters', () => {
     const item = review.items.find((i) => i.decision === 'budget');
-    expect(item?.span && BAKERY.slice(item.span.start, item.span.end)).toBe('budget is around ₹20k');
+    expect(item?.span && BAKERY.slice(item.span.start, item.span.end)).toBe(
+      'budget is around ₹20k',
+    );
   });
 
   it('builds a Confirmed-only brief with open decisions', () => {
@@ -62,7 +74,11 @@ describe('buildReview — bakery worked example', () => {
 
 describe('buildReview — rules-only mode', () => {
   it('works with no AI at all on the bakery request', () => {
-    const review = buildReview({ request: BAKERY, proposals: rulesProposals(BAKERY), mode: 'rules' });
+    const review = buildReview({
+      request: BAKERY,
+      proposals: rulesProposals(BAKERY),
+      mode: 'rules',
+    });
     expect(review.mode).toBe('rules');
     expect(labelOf(review, 'deliverable')).toEqual(['confirmed']);
     expect(labelOf(review, 'budget')).toEqual(['confirmed']);

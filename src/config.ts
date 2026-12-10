@@ -18,10 +18,13 @@ export const API = {
   retryableStatuses: [429, 503],
   cacheTtlMs: 3_600_000,
   cacheMaxEntries: 200,
-  maxUserInputChars: 500,
+  maxUserInputChars: 4000,
+  minRequestChars: 15,
+  maxProposals: 30,
   maxLabelChars: 120,
+  maxQuoteChars: 300,
   maxAnswerChars: 600,
-  temperature: 0.4,
+  temperature: 0,
 } as const;
 
 /** App identity shown in the UI. Rename per hackathon. */

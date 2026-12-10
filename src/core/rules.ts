@@ -16,11 +16,40 @@ const CURRENCY = anyOf(['₹', 'rs\\.?', 'inr', '\\$', 'usd', '€', '£']);
 const UNIT = anyOf(['k', 'lakhs?', 'rupees', 'dollars', 'usd', 'inr']);
 
 const DELIVERABLES = [
-  'web ?site', 'web app', 'mobile app', 'android app', 'ios app', 'app', 'landing page', 'online store',
-  'online shop', 'e-?commerce site', 'logo', 'video', 'brochure', 'dashboard', 'chatbot', 'portfolio',
-  'presentation', 'poster', 'flyer', 'automation', 'script',
+  'web ?site',
+  'web app',
+  'mobile app',
+  'android app',
+  'ios app',
+  'app',
+  'landing page',
+  'online store',
+  'online shop',
+  'e-?commerce site',
+  'logo',
+  'video',
+  'brochure',
+  'dashboard',
+  'chatbot',
+  'portfolio',
+  'presentation',
+  'poster',
+  'flyer',
+  'automation',
+  'script',
 ];
-const FEATURES = ['contact form', 'booking', 'payments?', 'login', 'sign ?up', 'cart', 'checkout', 'live chat', 'search', 'newsletter'];
+const FEATURES = [
+  'contact form',
+  'booking',
+  'payments?',
+  'login',
+  'sign ?up',
+  'cart',
+  'checkout',
+  'live chat',
+  'search',
+  'newsletter',
+];
 const PAGES = ['home', 'about', 'contact', 'menu', 'gallery', 'services', 'pricing', 'blog', 'faq'];
 const AUDIENCE = anyOf(['people', 'users', 'customers', 'clients', 'visitors']);
 
@@ -45,14 +74,23 @@ export const RULES: readonly Rule[] = [
     `\\b${anyOf(['by', 'before', 'on'])}\\s+\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}`,
     `\\b${anyOf(['by', 'before', 'on'])}\\s+${MONTH}\\s*\\d{0,2}\\b`,
   ]),
-  rule('pages', [`\\b\\d+\\s*${anyOf(['pages?', 'screens?'])}\\b`, `\\b${anyOf(PAGES)}\\s+${anyOf(['pages?', 'sections?'])}\\b`]),
-  rule('hosting', [`\\b${anyOf(['domain', 'hosting', 'godaddy', 'hostinger', 'netlify', 'vercel'])}\\b${rest(25)}`]),
-  rule('content', [`\\b${anyOf(['we', 'i'])}(?: will|'ll)? ${anyOf(['provide', 'give', 'send', 'share', 'supply'])}\\b${rest(40)}`]),
+  rule('pages', [
+    `\\b\\d+\\s*${anyOf(['pages?', 'screens?'])}\\b`,
+    `\\b${anyOf(PAGES)}\\s+${anyOf(['pages?', 'sections?'])}\\b`,
+  ]),
+  rule('hosting', [
+    `\\b${anyOf(['domain', 'hosting', 'godaddy', 'hostinger', 'netlify', 'vercel'])}\\b${rest(25)}`,
+  ]),
+  rule('content', [
+    `\\b${anyOf(['we', 'i'])}(?: will|'ll)? ${anyOf(['provide', 'give', 'send', 'share', 'supply'])}\\b${rest(40)}`,
+  ]),
   rule('features', [
     `\\b${anyOf(['let', 'allow', 'enable'])}s? ${AUDIENCE}\\b${rest(40)}`,
     `\\b${anyOf(FEATURES)}\\b${rest(20)}`,
   ]),
-  rule('done', [`\\b${anyOf(['done when', 'complete when', 'finished when', 'sign[- ]?off', 'approval', 'acceptance'])}\\b${rest(40)}`]),
+  rule('done', [
+    `\\b${anyOf(['done when', 'complete when', 'finished when', 'sign[- ]?off', 'approval', 'acceptance'])}\\b${rest(40)}`,
+  ]),
 ];
 
 const MAX_PER_RULE = 3;

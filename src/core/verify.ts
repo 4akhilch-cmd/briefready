@@ -25,8 +25,10 @@ const QUOTE_NOT_FOUND = 'quote not found in the client message';
 /** Applies checks B and C to a proposal whose quote was found. */
 export function decideLabel(request: string, proposal: Proposal, span: Span): Decision {
   const context = classifyContext(request, span);
-  if (context === 'negated') return { label: 'excluded', reason: 'client said they do not want this' };
-  if (context === 'hedged') return { label: 'unclear', reason: 'tentative wording (maybe / if possible)' };
+  if (context === 'negated')
+    return { label: 'excluded', reason: 'client said they do not want this' };
+  if (context === 'hedged')
+    return { label: 'unclear', reason: 'tentative wording (maybe / if possible)' };
   if (proposal.label === 'confirmed' && isVagueOnly(proposal.value)) {
     return { label: 'unclear', reason: 'vague wording with no concrete detail' };
   }
@@ -49,7 +51,9 @@ export function verifyProposals(request: string, proposals: readonly Proposal[])
     seen.add(key);
     const decided = decideLabel(request, proposal, span);
     const quote = request.slice(span.start, span.end);
-    items.push(toItem({ proposal, decided, span, quote, id: `${proposal.decision}-${String(index)}` }));
+    items.push(
+      toItem({ proposal, decided, span, quote, id: `${proposal.decision}-${String(index)}` }),
+    );
     if (decided.label !== proposal.label && decided.reason) {
       caught.push({ ...pick(proposal), quote, span, kind: 'downgraded', reason: decided.reason });
     }
@@ -70,6 +74,13 @@ interface ItemParts {
 }
 
 function toItem({ proposal, decided, span, quote, id }: ItemParts): ReviewItem {
-  const base = { id, decision: proposal.decision, label: decided.label, value: proposal.value.trim(), quote, span };
+  const base = {
+    id,
+    decision: proposal.decision,
+    label: decided.label,
+    value: proposal.value.trim(),
+    quote,
+    span,
+  };
   return decided.reason ? { ...base, reason: decided.reason } : base;
 }

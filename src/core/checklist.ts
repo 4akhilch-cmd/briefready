@@ -19,8 +19,7 @@ export interface DecisionInfo {
 
 const MENTIONED = 'You mentioned';
 const SAID = 'You said';
-const ask = (prefix: string, suffix: string) => (quote: string) =>
-  `${prefix} "${quote}" ${suffix}`;
+const ask = (prefix: string, suffix: string) => (quote: string) => `${prefix} "${quote}" ${suffix}`;
 
 /** Every decision, in brief order. */
 export const DECISIONS: Readonly<Record<DecisionId, DecisionInfo>> = {
@@ -113,9 +112,29 @@ export const GENERAL_CHECKLIST: readonly DecisionId[] = [
 ];
 
 const WEB_WORDS = [
-  'website', 'web site', 'site', 'web app', 'webapp', 'app', 'landing page', 'portal', 'ecommerce',
-  'e-commerce', 'online store', 'online shop', 'dashboard', 'software', 'platform', 'saas', 'android',
-  'ios', 'wordpress', 'shopify', 'web page', 'webpage', 'homepage',
+  'website',
+  'web site',
+  'site',
+  'web app',
+  'webapp',
+  'app',
+  'landing page',
+  'portal',
+  'ecommerce',
+  'e-commerce',
+  'online store',
+  'online shop',
+  'dashboard',
+  'software',
+  'platform',
+  'saas',
+  'android',
+  'ios',
+  'wordpress',
+  'shopify',
+  'web page',
+  'webpage',
+  'homepage',
 ];
 const WEB_PATTERN = new RegExp(String.raw`\b(?:${WEB_WORDS.join('|')})\b`, 'i');
 

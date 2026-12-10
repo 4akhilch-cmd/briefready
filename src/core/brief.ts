@@ -25,14 +25,22 @@ export function buildBrief(result: Pick<ReviewResult, 'request' | 'projectType' 
   const confirmed = result.items.filter((i) => i.label === 'confirmed');
   const { settled, total } = settledCount(result);
   const openDecisions = checklistFor(result.projectType).filter(
-    (d) => !result.items.some((i) => i.decision === d && (i.label === 'confirmed' || i.label === 'excluded')),
+    (d) =>
+      !result.items.some(
+        (i) => i.decision === d && (i.label === 'confirmed' || i.label === 'excluded'),
+      ),
   );
   return {
     request: result.request,
     confirmed,
     excluded: result.items.filter((i) => i.label === 'excluded'),
-    deliverables: confirmed.filter((i) => DELIVERABLE_DECISIONS.includes(i.decision)).map((i) => i.value),
-    open: openDecisions.map((d) => ({ title: DECISIONS[d].title, detail: openDetail(result.items, d) })),
+    deliverables: confirmed
+      .filter((i) => DELIVERABLE_DECISIONS.includes(i.decision))
+      .map((i) => i.value),
+    open: openDecisions.map((d) => ({
+      title: DECISIONS[d].title,
+      detail: openDetail(result.items, d),
+    })),
     settled: `${String(settled)} of ${String(total)} decisions settled`,
   };
 }
@@ -60,9 +68,21 @@ export function formatBrief(brief: Brief): string {
     '',
     'Original request:',
     ...brief.request.split('\n').map((l) => `> ${l}`),
-    ...section('Confirmed (client’s own words):', brief.confirmed.map((i) => `- ${itemLine(i)}`)),
-    ...section('Not wanted:', brief.excluded.map((i) => `- ${itemLine(i)}`)),
-    ...section('Deliverables checklist:', brief.deliverables.map((d) => `[ ] ${d}`)),
-    ...section('To be confirmed:', brief.open.map((o) => `- ${o.title}: ${o.detail}`)),
+    ...section(
+      'Confirmed (client’s own words):',
+      brief.confirmed.map((i) => `- ${itemLine(i)}`),
+    ),
+    ...section(
+      'Not wanted:',
+      brief.excluded.map((i) => `- ${itemLine(i)}`),
+    ),
+    ...section(
+      'Deliverables checklist:',
+      brief.deliverables.map((d) => `[ ] ${d}`),
+    ),
+    ...section(
+      'To be confirmed:',
+      brief.open.map((o) => `- ${o.title}: ${o.detail}`),
+    ),
   ].join('\n');
 }

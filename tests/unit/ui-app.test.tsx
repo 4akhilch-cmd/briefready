@@ -1,75 +1,168 @@
 /**
  * @vitest-environment jsdom
  */
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
-import { STATUS_TEXT, statusText } from '../../src/components/AnswerStatus';
-import { ApiError, askQuestion, type FetchLike } from '../../src/lib/api-client';
+import { ApiError, requestReview, type FetchLike } from '../../src/lib/api-client';
+import { SAMPLES } from '../../src/samples';
 
 afterEach(cleanup);
 
-const okFetch = (answer: string): FetchLike =>
-  vi.fn(() => Promise.resolve(Response.json({ source: 'ai', answer })));
+const BAKERY = SAMPLES[0]?.text ?? '';
 
-describe('askQuestion', () => {
-  it('posts JSON to /api/ask and returns the answer', async () => {
-    const fetchFn = okFetch('Hello');
-    await expect(askQuestion('Hi?', fetchFn)).resolves.toEqual({ source: 'ai', answer: 'Hello' });
-    expect(fetchFn).toHaveBeenCalledWith('/api/ask', expect.objectContaining({ method: 'POST' }));
+const AI_BODY = {
+  source: 'ai',
+  proposals: [
+    {
+      decision: 'deliverable',
+      label: 'confirmed',
+      value: 'Bakery website',
+      quote: 'website for my bakery',
+    },
+    {
+      decision: 'features',
+      label: 'unclear',
+      value: 'Cake ordering',
+      quote: 'let people order cakes',
+    },
+    {
+      decision: 'budget',
+      label: 'confirmed',
+      value: 'Around ₹20k',
+      quote: 'budget is around ₹20k',
+    },
+    { decision: 'style', label: 'confirmed', value: 'modern', quote: 'modern' },
+    { decision: 'pages', label: 'confirmed', value: '5 pages', quote: '5-page layout' },
+  ],
+};
+
+const aiFetch = (): FetchLike => vi.fn(() => Promise.resolve(Response.json(AI_BODY)));
+let writeText: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+  writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+});
+
+const settled = (): string => document.querySelector('.summary p')?.textContent ?? '';
+
+async function reviewBakery(fetchFn: FetchLike = aiFetch()): Promise<void> {
+  render(<App fetchFn={fetchFn} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Bakery website' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
+  await screen.findByText(/decisions settled/);
+}
+
+describe('requestReview', () => {
+  it('posts JSON to /api/review', async () => {
+    const fetchFn = aiFetch();
+    await expect(requestReview(BAKERY, fetchFn)).resolves.toEqual(AI_BODY);
+    expect(fetchFn).toHaveBeenCalledWith(
+      '/api/review',
+      expect.objectContaining({ method: 'POST' }),
+    );
   });
 
-  it('throws ApiError on a non-2xx status', async () => {
-    const fetchFn: FetchLike = () => Promise.resolve(new Response('', { status: 429 }));
-    await expect(askQuestion('Hi?', fetchFn)).rejects.toMatchObject({ status: 429 });
-    await expect(askQuestion('Hi?', fetchFn)).rejects.toBeInstanceOf(ApiError);
-  });
-
-  it('uses the browser fetch by default', async () => {
-    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ answer: 'x' }));
-    await askQuestion('Hi?');
+  it('throws ApiError on non-2xx and uses browser fetch by default', async () => {
+    const failing: FetchLike = () => Promise.resolve(new Response('', { status: 429 }));
+    await expect(requestReview(BAKERY, failing)).rejects.toBeInstanceOf(ApiError);
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(AI_BODY));
+    await requestReview(BAKERY);
     expect(spy).toHaveBeenCalledOnce();
   });
 });
 
-describe('statusText', () => {
-  it('maps every state to its message', () => {
-    expect(statusText({ status: 'idle' })).toBe('');
-    expect(statusText({ status: 'loading' })).toBe(STATUS_TEXT.loading);
-    expect(statusText({ status: 'error' })).toBe(STATUS_TEXT.error);
-    expect(statusText({ status: 'done', answer: 'A' })).toBe('A');
+describe('<App /> request form', () => {
+  it('rejects too-short text without calling the API', async () => {
+    const fetchFn = aiFetch();
+    render(<App fetchFn={fetchFn} />);
+    await userEvent.type(screen.getByLabelText('Client request'), 'hi');
+    await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
+    expect(screen.getByRole('alert').textContent).toContain('at least 15');
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 });
 
-describe('<App />', () => {
-  it('renders the heading and a labelled input', () => {
-    render(<App fetchFn={okFetch('unused')} />);
-    expect(screen.getByRole('heading', { level: 1 })).toBeTruthy();
-    expect(screen.getByLabelText('Your question')).toBeTruthy();
+describe('<App /> review journey', () => {
+  it('shows labels, caught assumptions and highlights quotes', async () => {
+    await reviewBakery();
+    expect(settled()).toContain('2 of 9');
+    expect(screen.getByRole('heading', { name: 'AI assumptions caught (2)' })).toBeTruthy();
+    expect(screen.getByText(/Dropped/)).toBeTruthy();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Show in request' })[0]!);
+    expect(document.querySelector('mark')?.textContent).toBe('modern');
+    expect(screen.getByRole('heading', { name: /Missing/ }).textContent).toBe('Missing (4)');
   });
 
-  it('asks a question and announces the answer', async () => {
-    render(<App fetchFn={okFetch('Forty-two.')} />);
-    await userEvent.type(screen.getByLabelText('Your question'), '  What is it?  ');
-    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
-    expect(await screen.findByText('Forty-two.')).toBeTruthy();
+  it('requires a note to confirm an item, then shows [User-noted]', async () => {
+    await reviewBakery();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Deadline: quickly' }));
+    await userEvent.selectOptions(screen.getByLabelText('Label'), 'confirmed');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('alert').textContent).toContain('Add a note');
+    await userEvent.clear(screen.getByLabelText('Text'));
+    await userEvent.type(screen.getByLabelText('Text'), 'Launch by 1 March');
+    await userEvent.type(screen.getByLabelText(/how was this confirmed/), 'agreed on call');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText('[User-noted] agreed on call')).toBeTruthy();
+    expect(settled()).toContain('3 of 9');
   });
 
-  it('shows the error message when the request fails', async () => {
-    const failing: FetchLike = () => Promise.reject(new Error('offline'));
-    render(<App fetchFn={failing} />);
-    await userEvent.type(screen.getByLabelText('Your question'), 'Hi');
-    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
-    expect(await screen.findByText(STATUS_TEXT.error)).toBeTruthy();
+  it('cancels an edit and deletes an item', async () => {
+    await reviewBakery();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Budget: Around ₹20k' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Budget: Around ₹20k' }));
+    expect(settled()).toContain('1 of 9');
   });
 
-  it('ignores a whitespace-only question', async () => {
-    const fetchFn = okFetch('never');
-    render(<App fetchFn={fetchFn} />);
-    const input = screen.getByLabelText('Your question');
-    await userEvent.type(input, '   ');
-    input.closest('form')?.requestSubmit();
-    expect(fetchFn).not.toHaveBeenCalled();
+  it('copies the brief and the ticked questions; tabs work by keyboard', async () => {
+    await reviewBakery();
+    screen.getByRole('tab', { name: /Review/ }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Draft brief' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(screen.getByText('☐ Bakery website')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Copy brief' }));
+    expect(String(writeText.mock.calls[0]?.[0])).toContain('Deliverables checklist:');
+    expect(screen.getByRole('status').textContent).toBe('Copied to clipboard.');
+    screen.getByRole('tab', { name: 'Draft brief' }).focus();
+    await userEvent.keyboard('{ArrowLeft}{Enter}');
+    await userEvent.click(screen.getByRole('tab', { name: /Questions/ }));
+    const group = screen.getByRole('group', { name: /ranked by rework risk/ });
+    await userEvent.click(within(group).getAllByRole('checkbox')[0]!);
+    writeText.mockRejectedValueOnce(new Error('denied'));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy questions' }));
+    expect(screen.getByRole('status').textContent).toContain('Copy failed');
+    await userEvent.type(screen.getByLabelText(/Message to the client/), '!');
+    expect(screen.getByRole('status').textContent).toBe('');
+  });
+
+  it('falls back to keyword rules when the network fails, and resets', async () => {
+    await reviewBakery(() => Promise.reject(new Error('offline')));
+    expect(screen.getByText(/keyword rules only/)).toBeTruthy();
+    expect(screen.getByText(/Nothing caught/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'New request' }));
+    expect(screen.getByLabelText('Client request')).toBeTruthy();
+  });
+
+  it('handles a non-web project with every item deleted', async () => {
+    const empty: FetchLike = () =>
+      Promise.resolve(Response.json({ source: 'fallback', proposals: [] }));
+    render(<App fetchFn={empty} />);
+    await userEvent.type(
+      screen.getByLabelText('Client request'),
+      'Need a logo for my cafe. Budget 5k, by next Friday.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
+    expect(await screen.findByText(/6-decision general checklist/)).toBeTruthy();
+    for (const b of screen.queryAllByRole('button', { name: /^Delete / })) await userEvent.click(b);
+    await userEvent.click(screen.getByRole('tab', { name: 'Draft brief' }));
+    expect(screen.getByText(/No deliverable is confirmed yet/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('tab', { name: /Questions/ }));
+    expect(screen.getByText(/No open questions/)).toBeTruthy();
   });
 });

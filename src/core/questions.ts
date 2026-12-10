@@ -22,7 +22,9 @@ export function buildQuestions(items: readonly ReviewItem[]): ClientQuestion[] {
 
 function questionText(item: ReviewItem): string {
   const info = DECISIONS[item.decision];
-  return item.label === 'unclear' && item.quote ? info.unclearQuestion(item.quote) : info.missingQuestion;
+  return item.label === 'unclear' && item.quote
+    ? info.unclearQuestion(item.quote)
+    : info.missingQuestion;
 }
 
 /** Plain text of the ticked questions, numbered, ready to paste into chat. */

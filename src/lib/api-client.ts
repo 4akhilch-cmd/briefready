@@ -3,7 +3,7 @@
  * Browser-side client for the serverless API. The only place the UI talks to
  * the network, so components and hooks stay easy to test.
  */
-import type { AskResponse } from './schemas';
+import type { ReviewResponse } from './schemas';
 
 /** Minimal `fetch` signature, injectable in tests. */
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -22,20 +22,20 @@ export class ApiError extends Error {
 }
 
 /**
- * Posts a question to `/api/ask` and returns the parsed answer.
- * @param question The user's question (validated again on the server).
+ * Posts a client request to `/api/review` and returns the model's proposals.
+ * @param text The pasted client request (validated again on the server).
  * @param fetchFn Fetch implementation; defaults to the browser's `fetch`.
- * @returns The answer and whether it came from the AI or the fallback.
+ * @returns Proposals and whether they came from the AI or the keyword rules.
  */
-export async function askQuestion(
-  question: string,
+export async function requestReview(
+  text: string,
   fetchFn: FetchLike = (input, init) => fetch(input, init),
-): Promise<AskResponse> {
-  const res = await fetchFn('/api/ask', {
+): Promise<ReviewResponse> {
+  const res = await fetchFn('/api/review', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ text }),
   });
   if (!res.ok) throw new ApiError(res.status);
-  return (await res.json()) as AskResponse;
+  return (await res.json()) as ReviewResponse;
 }

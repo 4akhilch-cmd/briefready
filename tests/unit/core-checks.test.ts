@@ -65,8 +65,18 @@ describe('verifyProposals', () => {
     const request = 'Maybe a blog. Website for a gym.';
     const out = verifyProposals(request, [
       { decision: 'features', label: 'confirmed', value: 'Blog', quote: 'a blog' },
-      { decision: 'deliverable', label: 'confirmed', value: 'Gym site', quote: 'Website for a gym' },
-      { decision: 'deliverable', label: 'confirmed', value: 'Gym site', quote: 'website for a gym' },
+      {
+        decision: 'deliverable',
+        label: 'confirmed',
+        value: 'Gym site',
+        quote: 'Website for a gym',
+      },
+      {
+        decision: 'deliverable',
+        label: 'confirmed',
+        value: 'Gym site',
+        quote: 'website for a gym',
+      },
       { decision: 'pages', label: 'confirmed', value: '3 pages', quote: '3 pages' },
     ]);
     expect(out.items.map((i) => i.label)).toEqual(['unclear', 'confirmed']);
@@ -95,7 +105,9 @@ describe('questions', () => {
     const items = [
       item({ id: 's', decision: 'style', label: 'unclear', quote: 'modern' }),
       item({ id: 'f', decision: 'features', label: 'missing' }),
-      ...['pages', 'content', 'hosting', 'done', 'budget'].map((d) => item({ id: d, decision: d as ReviewItem['decision'] })),
+      ...['pages', 'content', 'hosting', 'done', 'budget'].map((d) =>
+        item({ id: d, decision: d as ReviewItem['decision'] }),
+      ),
       item({ id: 'ok', decision: 'deliverable', label: 'confirmed' }),
     ];
     const qs = buildQuestions(items);
@@ -110,9 +122,19 @@ describe('questions', () => {
 describe('edits', () => {
   it('requires a note to upgrade to Confirmed', () => {
     expect(applyEdit(item({}), { label: 'confirmed' })).toBeNull();
-    const done = applyEdit(item({}), { label: 'confirmed', value: '1 March', note: 'agreed on call' });
-    expect(done).toMatchObject({ label: 'confirmed', value: '1 March', userNote: 'agreed on call' });
-    expect(applyEdit(item({ label: 'confirmed' }), { value: '  ' })).toMatchObject({ value: 'To be confirmed' });
+    const done = applyEdit(item({}), {
+      label: 'confirmed',
+      value: '1 March',
+      note: 'agreed on call',
+    });
+    expect(done).toMatchObject({
+      label: 'confirmed',
+      value: '1 March',
+      userNote: 'agreed on call',
+    });
+    expect(applyEdit(item({ label: 'confirmed' }), { value: '  ' })).toMatchObject({
+      value: 'To be confirmed',
+    });
   });
 
   it('replaces and removes items by id', () => {
