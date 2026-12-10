@@ -88,7 +88,7 @@ describe('<App /> request form', () => {
 describe('<App /> review journey', () => {
   it('shows labels, caught assumptions and highlights quotes', async () => {
     await reviewBakery();
-    expect(settled()).toContain('2 of 9');
+    expect(settled()).toContain('2 of 10');
     expect(screen.getByRole('heading', { name: 'AI assumptions caught (2)' })).toBeTruthy();
     expect(screen.getByText(/Dropped/)).toBeTruthy();
     expect(
@@ -98,7 +98,7 @@ describe('<App /> review journey', () => {
     ).toBeTruthy();
     await userEvent.click(screen.getAllByRole('button', { name: 'Show in request' })[0]!);
     expect(document.querySelector('mark')?.textContent).toBe('modern');
-    expect(screen.getByRole('heading', { name: /Missing/ }).textContent).toBe('Missing (4)');
+    expect(screen.getByRole('heading', { name: /Missing/ }).textContent).toBe('Missing (5)');
   });
 
   it('requires a note to confirm an item, then shows [User-noted]', async () => {
@@ -112,7 +112,7 @@ describe('<App /> review journey', () => {
     await userEvent.type(screen.getByLabelText(/how was this confirmed/), 'agreed on call');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByText('[User-noted] agreed on call')).toBeTruthy();
-    expect(settled()).toContain('3 of 9');
+    expect(settled()).toContain('3 of 10');
   });
 
   it('cancels an edit and deletes an item', async () => {
@@ -120,7 +120,7 @@ describe('<App /> review journey', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Edit Budget: Around ₹20k' }));
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await userEvent.click(screen.getByRole('button', { name: 'Delete Budget: Around ₹20k' }));
-    expect(settled()).toContain('1 of 9');
+    expect(settled()).toContain('1 of 10');
   });
 
   it('copies the brief and the ticked questions; tabs work by keyboard', async () => {
@@ -163,7 +163,7 @@ describe('<App /> review journey', () => {
       'Need a logo for my cafe. Budget 5k, by next Friday.',
     );
     await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
-    expect(await screen.findByText(/6-decision general checklist/)).toBeTruthy();
+    expect(await screen.findByText(/7-decision general checklist/)).toBeTruthy();
     for (const b of screen.queryAllByRole('button', { name: /^Delete / })) await userEvent.click(b);
     await userEvent.click(screen.getByRole('tab', { name: 'Draft brief' }));
     expect(screen.getByText(/No deliverable is confirmed yet/)).toBeTruthy();
@@ -190,7 +190,7 @@ describe('<App /> saved draft and warnings', () => {
     await screen.findByText(/decisions settled/);
     await userEvent.click(screen.getByRole('button', { name: 'New request' }));
     await userEvent.click(screen.getByRole('button', { name: 'Resume your last review' }));
-    expect(settled()).toContain('2 of 9');
+    expect(settled()).toContain('2 of 10');
     await userEvent.click(screen.getByRole('button', { name: 'Clear saved draft' }));
     expect(screen.queryByRole('button', { name: 'Resume your last review' })).toBeNull();
     expect(storage.getItem('briefready.draft.v1')).toBeNull();

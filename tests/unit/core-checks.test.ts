@@ -3,6 +3,8 @@ import { checklistFor, detectProjectType } from '../../src/core/checklist';
 import { classifyContext } from '../../src/core/context';
 import { applyEdit, removeItem, replaceItem } from '../../src/core/edit';
 import { buildQuestions, formatQuestions } from '../../src/core/questions';
+import { buildReview } from '../../src/core/review';
+import { rulesProposals } from '../../src/core/rules';
 import { findQuote, normalise, words } from '../../src/core/text';
 import type { ReviewItem } from '../../src/core/types';
 import { findVagueTerms, isVagueOnly } from '../../src/core/vague';
@@ -88,7 +90,7 @@ describe('checklist', () => {
   it('detects web vs general projects', () => {
     expect(detectProjectType('Need an online store')).toBe('web');
     expect(detectProjectType('Edit my wedding video')).toBe('general');
-    expect(checklistFor('general')).toHaveLength(6);
+    expect(checklistFor('general')).toHaveLength(7);
   });
 });
 
@@ -143,5 +145,16 @@ describe('edits', () => {
     expect(replaceItem(list, 'zz', {})).toEqual(list);
     expect(replaceItem(list, 'a', { label: 'unclear' })?.[0]?.label).toBe('unclear');
     expect(removeItem(list, 'a')).toHaveLength(1);
+  });
+});
+
+describe('revisions decision', () => {
+  it('confirms a stated number of rounds and flags vague ones', () => {
+    const stated = 'Need a logo for my cafe with 2 rounds of revisions included.';
+    const a = buildReview({ request: stated, proposals: rulesProposals(stated), mode: 'rules' });
+    expect(a.items.find((i) => i.decision === 'revisions')?.label).toBe('confirmed');
+    const vague = 'Need a logo for my cafe, with unlimited revisions please.';
+    const b = buildReview({ request: vague, proposals: rulesProposals(vague), mode: 'rules' });
+    expect(b.items.find((i) => i.decision === 'revisions')?.label).toBe('unclear');
   });
 });

@@ -50,7 +50,7 @@ function SummaryBar({
 }: Pick<ReviewScreenProps, 'result' | 'onReset' | 'onClear'>): ReactElement {
   const { settled, total } = settledCount(result);
   const checklist =
-    result.projectType === 'web' ? '9-decision web/app checklist' : '6-decision general checklist';
+    result.projectType === 'web' ? '10-decision web/app checklist' : '7-decision general checklist';
   return (
     <>
       <div className="summary row">

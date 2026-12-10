@@ -53,7 +53,7 @@ describe('buildReview — bakery worked example', () => {
 
   it('marks unmentioned decisions Missing and counts settled', () => {
     for (const d of ['content', 'hosting', 'done']) expect(labelOf(review, d)).toEqual(['missing']);
-    expect(settledCount(review)).toEqual({ settled: 3, total: 9 });
+    expect(settledCount(review)).toEqual({ settled: 3, total: 10 });
   });
 
   it('keeps highlight spans on the exact original characters', () => {
@@ -65,7 +65,7 @@ describe('buildReview — bakery worked example', () => {
 
   it('builds a Confirmed-only brief with open decisions', () => {
     const text = formatBrief(buildBrief(review));
-    expect(text).toContain('3 of 9 decisions settled');
+    expect(text).toContain('3 of 10 decisions settled');
     expect(text).toContain('[ ] Bakery website');
     expect(text).toContain('Deadline: To be confirmed ("quickly" is unclear)');
     expect(text).not.toContain('5 pages');
@@ -85,11 +85,11 @@ describe('buildReview — rules-only mode', () => {
     expect(labelOf(review, 'deadline')).toEqual(['unclear']);
   });
 
-  it('uses the 6-decision checklist for non-web work and drops web-only items', () => {
+  it('uses the 7-decision checklist for non-web work and drops web-only items', () => {
     const request = 'Need a logo for my cafe by 20th January, budget 5k. No animation please.';
     const review = buildReview({ request, proposals: rulesProposals(request), mode: 'rules' });
     expect(review.projectType).toBe('general');
-    expect(settledCount(review).total).toBe(6);
+    expect(settledCount(review).total).toBe(7);
     expect(review.items.some((i) => i.decision === 'pages')).toBe(false);
     expect(labelOf(review, 'deadline')).toEqual(['confirmed']);
   });

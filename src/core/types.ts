@@ -14,6 +14,7 @@ export type DecisionId =
   | 'budget'
   | 'hosting'
   | 'style'
+  | 'revisions'
   | 'done';
 
 /** Final label of a review item. `excluded` is a confirmed "we do NOT want X". */

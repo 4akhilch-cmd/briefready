@@ -20,6 +20,7 @@ export const DECISION_IDS = [
   'budget',
   'hosting',
   'style',
+  'revisions',
   'done',
 ] as const satisfies readonly DecisionId[];
 

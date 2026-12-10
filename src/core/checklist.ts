@@ -79,6 +79,13 @@ export const DECISIONS: Readonly<Record<DecisionId, DecisionInfo>> = {
     missingQuestion: 'What has to be true for you to call the project done and approve it?',
     unclearQuestion: ask(SAID, '— how will we both know it is finished?'),
   },
+  revisions: {
+    id: 'revisions',
+    title: 'Revisions & changes',
+    risk: 4,
+    missingQuestion: 'How many rounds of changes are included, and what counts as new work?',
+    unclearQuestion: ask(SAID, '— how many rounds of changes does that include?'),
+  },
   style: {
     id: 'style',
     title: 'Design style',
@@ -88,7 +95,7 @@ export const DECISIONS: Readonly<Record<DecisionId, DecisionInfo>> = {
   },
 };
 
-/** 9 decisions for websites, apps and software. */
+/** 10 decisions for websites, apps and software. */
 export const WEB_CHECKLIST: readonly DecisionId[] = [
   'deliverable',
   'features',
@@ -98,16 +105,18 @@ export const WEB_CHECKLIST: readonly DecisionId[] = [
   'budget',
   'hosting',
   'style',
+  'revisions',
   'done',
 ];
 
-/** 6 decisions for any other project (design, video, writing, automation). */
+/** 7 decisions for any other project (design, video, writing, automation). */
 export const GENERAL_CHECKLIST: readonly DecisionId[] = [
   'deliverable',
   'features',
   'content',
   'deadline',
   'budget',
+  'revisions',
   'done',
 ];
 

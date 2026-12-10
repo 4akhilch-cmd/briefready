@@ -34,6 +34,18 @@ export const VAGUE_FAMILIES: readonly VagueFamily[] = [
     ],
   },
   {
+    decision: 'revisions',
+    reason: 'no number of rounds',
+    phrases: [
+      'unlimited revisions',
+      'unlimited changes',
+      'few changes',
+      'some changes',
+      'minor changes',
+      'small changes',
+    ],
+  },
+  {
     decision: 'style',
     reason: 'style word with no example',
     phrases: [

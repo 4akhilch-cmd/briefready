@@ -105,6 +105,9 @@ export const RULES: readonly Rule[] = [
     `\\b${AUDIENCE} ${anyOf(['can', 'should', 'must', 'will'])}\\b${rest(40)}`,
     `\\b${anyOf(FEATURES)}\\b${rest(20)}`,
   ]),
+  rule('revisions', [
+    `\\b${anyOf(['\\d+', 'one', 'two', 'three', 'four', 'five'])}\\s+${anyOf(['rounds? of', 'free'])}?\\s*${anyOf(['revisions?', 'changes', 'edits', 'iterations'])}\\b`,
+  ]),
   rule('done', [
     `\\b${anyOf(['done when', 'complete when', 'finished when', 'sign[- ]?off', 'approval', 'acceptance'])}\\b${rest(40)}`,
   ]),

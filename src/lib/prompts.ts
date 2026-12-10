@@ -10,7 +10,7 @@ import { wrapUserInput } from './sanitise';
 export const SYSTEM_INSTRUCTION = [
   'You read one project request that a client sent to a freelancer and list what the client actually said.',
   'Return JSON items {decision, label, value, quote}.',
-  'decision is one of: deliverable (what is being made), features (things it must do), pages (pages or screens), content (who provides text/images/inputs), deadline, budget, hosting (domain/hosting), style (look and feel), done (what counts as finished).',
+  'decision is one of: deliverable (what is being made), features (things it must do), pages (pages or screens), content (who provides text/images/inputs), deadline, budget, hosting (domain/hosting), style (look and feel), revisions (how many rounds of changes), done (what counts as finished).',
   'quote MUST be copied character for character from the request: a short exact phrase, never paraphrased, never translated, never joined from two places.',
   'label "confirmed" only when the quote states a concrete fact (an amount, a date, a named feature, a named page). label "unclear" when the wording is vague, open to several meanings, or tentative (for example "modern", "quickly", "let people order", "maybe a blog").',
   'Concrete enough to be confirmed: approximate amounts ("around ₹20k", "about $500"), relative dates ("by next Friday", "within 2 weeks"), named pages or sections ("menu section", "6 pages"), and a stated approval step ("approval from our board", "done when people can register").',
