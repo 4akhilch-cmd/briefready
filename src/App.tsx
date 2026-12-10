@@ -1,18 +1,40 @@
 /**
  * @module App
- * Root component: request form until a review exists, then the review
+ * Root component: start screen until a review exists, then the review
  * screen. Composition only; state lives in `useReview`.
  */
 import type { ReactElement } from 'react';
+import { HowItWorks } from './components/HowItWorks';
 import { RequestForm } from './components/RequestForm';
 import { ReviewScreen } from './components/ReviewScreen';
 import { APP } from './config';
-import { useReview } from './hooks/useReview';
-import type { FetchLike } from './lib/api-client';
+import { useReview, type UseReviewOptions } from './hooks/useReview';
 
-/** Props for {@link App}; `fetchFn` is injected only in tests. */
-export interface AppProps {
-  readonly fetchFn?: FetchLike;
+/** Props for {@link App}; fetch and storage are injected only in tests. */
+export type AppProps = UseReviewOptions;
+
+function StartScreen({ review }: { readonly review: ReturnType<typeof useReview> }): ReactElement {
+  return (
+    <div className="start">
+      <div>
+        {review.hasSaved ? (
+          <p className="resume row">
+            <button type="button" className="secondary" onClick={review.resume}>
+              Resume your last review
+            </button>
+            <span className="hint">Saved only in this browser.</span>
+          </p>
+        ) : null}
+        <RequestForm
+          busy={review.state.status === 'loading'}
+          onSubmit={(text) => {
+            void review.submit(text);
+          }}
+        />
+      </div>
+      <HowItWorks />
+    </div>
+  );
 }
 
 /**
@@ -20,8 +42,9 @@ export interface AppProps {
  * @param props See {@link AppProps}.
  * @returns The app tree.
  */
-export function App({ fetchFn }: AppProps = {}): ReactElement {
-  const { state, submit, edit, remove, reset } = useReview(fetchFn);
+export function App(props: AppProps = {}): ReactElement {
+  const review = useReview(props);
+  const { state } = review;
   return (
     <>
       <header>
@@ -32,14 +55,15 @@ export function App({ fetchFn }: AppProps = {}): ReactElement {
         </p>
       </header>
       {state.status === 'ready' ? (
-        <ReviewScreen result={state.result} onEdit={edit} onRemove={remove} onReset={reset} />
-      ) : (
-        <RequestForm
-          busy={state.status === 'loading'}
-          onSubmit={(text) => {
-            void submit(text);
-          }}
+        <ReviewScreen
+          result={state.result}
+          onEdit={review.edit}
+          onRemove={review.remove}
+          onReset={review.reset}
+          onClear={review.clearSaved}
         />
+      ) : (
+        <StartScreen review={review} />
       )}
     </>
   );

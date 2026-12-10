@@ -127,7 +127,7 @@ export const FIXTURES: readonly Fixture[] = [
     rules: {
       deliverable: 'confirmed',
       budget: 'confirmed',
-      deadline: 'missing',
+      deadline: 'unclear',
       content: 'missing',
     },
   },

@@ -28,6 +28,9 @@ export const VAGUE_FAMILIES: readonly VagueFamily[] = [
       'soon',
       'fast',
       'quick',
+      'jaldi se',
+      'jaldi',
+      'turant',
     ],
   },
   {
@@ -50,6 +53,10 @@ export const VAGUE_FAMILIES: readonly VagueFamily[] = [
       'good looking',
       'minimal',
       'fancy',
+      'accha sa',
+      'sundar',
+      'badhiya',
+      'mast',
     ],
   },
   {
@@ -62,6 +69,8 @@ export const VAGUE_FAMILIES: readonly VagueFamily[] = [
       'cheap',
       'budget friendly',
       'not too expensive',
+      'sasta',
+      'kam budget',
     ],
   },
 ];

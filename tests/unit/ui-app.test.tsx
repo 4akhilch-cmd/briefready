@@ -49,7 +49,7 @@ beforeEach(() => {
 const settled = (): string => document.querySelector('.summary p')?.textContent ?? '';
 
 async function reviewBakery(fetchFn: FetchLike = aiFetch()): Promise<void> {
-  render(<App fetchFn={fetchFn} />);
+  render(<App fetchFn={fetchFn} storage={null} />);
   await userEvent.click(screen.getByRole('button', { name: 'Bakery website' }));
   await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
   await screen.findByText(/decisions settled/);
@@ -77,7 +77,7 @@ describe('requestReview', () => {
 describe('<App /> request form', () => {
   it('rejects too-short text without calling the API', async () => {
     const fetchFn = aiFetch();
-    render(<App fetchFn={fetchFn} />);
+    render(<App fetchFn={fetchFn} storage={null} />);
     await userEvent.type(screen.getByLabelText('Client request'), 'hi');
     await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
     expect(screen.getByRole('alert').textContent).toContain('at least 15');
@@ -143,7 +143,7 @@ describe('<App /> review journey', () => {
 
   it('falls back to keyword rules when the network fails, and resets', async () => {
     await reviewBakery(() => Promise.reject(new Error('offline')));
-    expect(screen.getByText(/keyword rules only/)).toBeTruthy();
+    expect(screen.getByText(/keyword rules made this review/)).toBeTruthy();
     expect(screen.getByText(/Nothing caught/)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'New request' }));
     expect(screen.getByLabelText('Client request')).toBeTruthy();
@@ -152,7 +152,7 @@ describe('<App /> review journey', () => {
   it('handles a non-web project with every item deleted', async () => {
     const empty: FetchLike = () =>
       Promise.resolve(Response.json({ source: 'fallback', proposals: [] }));
-    render(<App fetchFn={empty} />);
+    render(<App fetchFn={empty} storage={null} />);
     await userEvent.type(
       screen.getByLabelText('Client request'),
       'Need a logo for my cafe. Budget 5k, by next Friday.',
@@ -164,5 +164,42 @@ describe('<App /> review journey', () => {
     expect(screen.getByText(/No deliverable is confirmed yet/)).toBeTruthy();
     await userEvent.click(screen.getByRole('tab', { name: /Questions/ }));
     expect(screen.getByText(/No open questions/)).toBeTruthy();
+  });
+});
+
+function memoryStorage(): Storage {
+  const data = new Map<string, string>();
+  return {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k),
+  } as Storage;
+}
+
+describe('<App /> saved draft and warnings', () => {
+  it('saves the review in the browser, resumes it, and clears it', async () => {
+    const storage = memoryStorage();
+    render(<App fetchFn={aiFetch()} storage={storage} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Bakery website' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
+    await screen.findByText(/decisions settled/);
+    await userEvent.click(screen.getByRole('button', { name: 'New request' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Resume your last review' }));
+    expect(settled()).toContain('2 of 9');
+    await userEvent.click(screen.getByRole('button', { name: 'Clear saved draft' }));
+    expect(screen.queryByRole('button', { name: 'Resume your last review' })).toBeNull();
+    expect(storage.getItem('briefready.draft.v1')).toBeNull();
+  });
+
+  it('warns when the request has no deliverable and little detail', async () => {
+    const empty: FetchLike = () => Promise.resolve(Response.json({ source: 'ai', proposals: [] }));
+    render(<App fetchFn={empty} storage={null} />);
+    await userEvent.type(
+      screen.getByLabelText('Client request'),
+      'Hi, need some help with a project.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Review request' }));
+    expect(await screen.findByText(/No deliverable found/)).toBeTruthy();
+    expect(screen.getByText(/Very little detail/)).toBeTruthy();
   });
 });

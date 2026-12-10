@@ -3,6 +3,7 @@
  * Risk-ranked client questions: tick which to send, edit, copy.
  */
 import { useState, type ReactElement } from 'react';
+import { DECISIONS } from '../core/checklist';
 import { formatQuestions } from '../core/questions';
 import type { ClientQuestion } from '../core/types';
 import { CopyText } from './CopyText';
@@ -37,7 +38,9 @@ export function QuestionsPanel({ questions }: QuestionsPanelProps): ReactElement
                 setTicked(chosen.map((c, j) => (j === i ? !c.ticked : c.ticked)));
               }}
             />
-            {q.text}
+            <span>
+              <span className="tag">{DECISIONS[q.decision].title}</span> {q.text}
+            </span>
           </label>
         ))}
       </fieldset>

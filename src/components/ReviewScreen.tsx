@@ -8,6 +8,7 @@ import { buildBrief } from '../core/brief';
 import type { ItemEdit } from '../core/edit';
 import { buildQuestions } from '../core/questions';
 import { settledCount } from '../core/review';
+import { reviewWarnings } from '../core/warnings';
 import type { ReviewResult, Span } from '../core/types';
 import { AssumptionsLog } from './AssumptionsLog';
 import { BriefPanel } from './BriefPanel';
@@ -23,12 +24,30 @@ export interface ReviewScreenProps {
   readonly onEdit: (id: string, edit: ItemEdit) => boolean;
   readonly onRemove: (id: string) => void;
   readonly onReset: () => void;
+  readonly onClear: () => void;
+}
+
+const RULES_NOTICE =
+  'AI is unavailable right now, so keyword rules made this review. Every item still quotes the client’s exact words.';
+
+function Notices({ result }: { readonly result: ReviewResult }): ReactElement {
+  const notices = [...(result.mode === 'rules' ? [RULES_NOTICE] : []), ...reviewWarnings(result)];
+  return (
+    <>
+      {notices.map((n) => (
+        <p key={n} className="notice" role="status">
+          {n}
+        </p>
+      ))}
+    </>
+  );
 }
 
 function SummaryBar({
   result,
   onReset,
-}: Pick<ReviewScreenProps, 'result' | 'onReset'>): ReactElement {
+  onClear,
+}: Pick<ReviewScreenProps, 'result' | 'onReset' | 'onClear'>): ReactElement {
   const { settled, total } = settledCount(result);
   const checklist =
     result.projectType === 'web' ? '9-decision web/app checklist' : '6-decision general checklist';
@@ -41,17 +60,22 @@ function SummaryBar({
           </strong>{' '}
           decisions settled ({checklist})
         </p>
-        <button type="button" className="secondary" onClick={onReset}>
-          New request
-        </button>
+        <div className="row">
+          <button type="button" className="secondary" onClick={onReset}>
+            New request
+          </button>
+          <button
+            type="button"
+            className="link"
+            onClick={onClear}
+            title="This review is saved only in this browser"
+          >
+            Clear saved draft
+          </button>
+        </div>
       </div>
       <SettledMeter result={result} />
-      {result.mode === 'rules' ? (
-        <p className="notice" role="status">
-          AI is busy, so this review used keyword rules only. Every item still quotes the client’s
-          exact words.
-        </p>
-      ) : null}
+      <Notices result={result} />
     </>
   );
 }
@@ -84,7 +108,7 @@ export function ReviewScreen(props: ReviewScreenProps): ReactElement {
   const { result } = props;
   return (
     <>
-      <SummaryBar result={result} onReset={props.onReset} />
+      <SummaryBar result={result} onReset={props.onReset} onClear={props.onClear} />
       <div className="layout">
         <div>
           <OriginalRequest request={result.request} highlight={highlight} />
