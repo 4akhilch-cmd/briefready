@@ -1,0 +1,68 @@
+/**
+ * @module core/rules
+ * Keyword rules that propose items without any AI. Used when Gemini is
+ * unavailable; the proposals still go through the same three checks.
+ */
+import type { DecisionId, Proposal } from './types';
+
+/** Regex alternation of plain words/phrases. */
+const anyOf = (list: readonly string[]) => `(?:${list.join('|')})`;
+/** Up to `n` more characters inside the same clause. */
+const rest = (n: number) => `[^.,;!?\\n]{0,${String(n)}}`;
+
+const MONTH = `${anyOf(['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'])}[a-z]*`;
+const WEEKDAY = `${anyOf(['mon', 'tues', 'wednes', 'thurs', 'fri', 'satur', 'sun'])}day`;
+const CURRENCY = anyOf(['₹', 'rs\\.?', 'inr', '\\$', 'usd', '€', '£']);
+const UNIT = anyOf(['k', 'lakhs?', 'rupees', 'dollars', 'usd', 'inr']);
+
+const DELIVERABLES = [
+  'web ?site', 'web app', 'mobile app', 'android app', 'ios app', 'app', 'landing page', 'online store',
+  'online shop', 'e-?commerce site', 'logo', 'video', 'brochure', 'dashboard', 'chatbot', 'portfolio',
+  'presentation', 'poster', 'flyer', 'automation', 'script',
+];
+const FEATURES = ['contact form', 'booking', 'payments?', 'login', 'sign ?up', 'cart', 'checkout', 'live chat', 'search', 'newsletter'];
+const PAGES = ['home', 'about', 'contact', 'menu', 'gallery', 'services', 'pricing', 'blog', 'faq'];
+const AUDIENCE = anyOf(['people', 'users', 'customers', 'clients', 'visitors']);
+
+/** One keyword rule: matches become Confirmed proposals for `decision`. */
+interface Rule {
+  readonly decision: DecisionId;
+  readonly pattern: RegExp;
+}
+
+const rule = (decision: DecisionId, alternatives: readonly string[]): Rule => ({
+  decision,
+  pattern: new RegExp(alternatives.join('|'), 'gi'),
+});
+
+/** Rule table. Every match is a real span of the request. */
+export const RULES: readonly Rule[] = [
+  rule('deliverable', [`\\b${anyOf(DELIVERABLES)}\\b(?: for ${rest(30)})?`]),
+  rule('budget', [`${CURRENCY}\\s?\\d[\\d,.]*\\s?${UNIT}?\\b`, `\\b\\d[\\d,.]*\\s?${UNIT}\\b`]),
+  rule('deadline', [
+    `\\b${anyOf(['by', 'before', 'within', 'in', 'on'])}\\s+\\d+\\s+${anyOf(['days?', 'weeks?', 'months?'])}\\b`,
+    `\\b${anyOf(['by', 'before', 'on'])}\\s+(?:next\\s+)?${anyOf([WEEKDAY, 'week', 'month'])}\\b`,
+    `\\b${anyOf(['by', 'before', 'on'])}\\s+\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}`,
+    `\\b${anyOf(['by', 'before', 'on'])}\\s+${MONTH}\\s*\\d{0,2}\\b`,
+  ]),
+  rule('pages', [`\\b\\d+\\s*${anyOf(['pages?', 'screens?'])}\\b`, `\\b${anyOf(PAGES)}\\s+${anyOf(['pages?', 'sections?'])}\\b`]),
+  rule('hosting', [`\\b${anyOf(['domain', 'hosting', 'godaddy', 'hostinger', 'netlify', 'vercel'])}\\b${rest(25)}`]),
+  rule('content', [`\\b${anyOf(['we', 'i'])}(?: will|'ll)? ${anyOf(['provide', 'give', 'send', 'share', 'supply'])}\\b${rest(40)}`]),
+  rule('features', [
+    `\\b${anyOf(['let', 'allow', 'enable'])}s? ${AUDIENCE}\\b${rest(40)}`,
+    `\\b${anyOf(FEATURES)}\\b${rest(20)}`,
+  ]),
+  rule('done', [`\\b${anyOf(['done when', 'complete when', 'finished when', 'sign[- ]?off', 'approval', 'acceptance'])}\\b${rest(40)}`]),
+];
+
+const MAX_PER_RULE = 3;
+
+/** Proposes Confirmed items from keyword matches (never invents text). */
+export function rulesProposals(request: string): Proposal[] {
+  return RULES.flatMap(({ decision, pattern }) =>
+    [...request.matchAll(pattern)].slice(0, MAX_PER_RULE).map((m) => {
+      const quote = m[0].trim();
+      return { decision, label: 'confirmed' as const, value: quote, quote };
+    }),
+  );
+}
