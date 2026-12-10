@@ -7,7 +7,7 @@
 export const API = {
   geminiApiVersion: 'v1beta',
   defaultModel: 'gemini-flash-lite-latest',
-  defaultFallbackModel: 'gemini-flash-lite-latest',
+  defaultFallbackModel: 'gemini-flash-latest',
   defaultEmbedModel: 'gemini-embedding-001',
   maxBodyBytes: 16 * 1024,
   rateLimitMaxRequests: 20,

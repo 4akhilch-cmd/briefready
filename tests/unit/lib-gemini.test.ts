@@ -36,7 +36,7 @@ describe('lib/gemini configuration, fallback classification and vector maths', (
     expect(getGeminiConfig({})).toEqual({
       apiKey: null,
       model: 'gemini-flash-lite-latest',
-      fallbackModel: 'gemini-flash-lite-latest',
+      fallbackModel: 'gemini-flash-latest',
       embedModel: 'gemini-embedding-001',
       aiConfigured: false,
     });
@@ -247,7 +247,7 @@ describe('lib/gemini client calls (mocked @google/genai)', () => {
 
   it('rejects on empty twice, non-retryable error, overload exhaustion, and timeout budget', async () => {
     const client = createGeminiClient({
-      env: { GEMINI_API_KEY: 'fake-key' },
+      env: { GEMINI_API_KEY: 'fake-key', GEMINI_FALLBACK_MODEL: 'gemini-flash-lite-latest' },
       timeoutMs: 40,
       retryDelayMs: 0,
     })!;

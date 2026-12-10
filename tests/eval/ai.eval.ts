@@ -36,6 +36,7 @@ interface Row {
   unbacked: number;
   agree: number;
   total: number;
+  misses: string[];
   error?: string;
 }
 
@@ -62,6 +63,9 @@ async function evaluate(f: (typeof FIXTURES)[number]): Promise<Row> {
     unbacked: review.items.filter((i) => i.label === 'confirmed' && !i.span).length,
     agree: expected.filter(([d, l]) => labelOf(review, d) === l).length,
     total: expected.length,
+    misses: expected
+      .filter(([d, l]) => labelOf(review, d) !== l)
+      .map(([d, l]) => `${d}: expected ${l}, got ${labelOf(review, d)}`),
   };
 }
 
@@ -98,6 +102,9 @@ function report(rows: Row[]): string {
     cells(['Request', 'Proposed', 'Dropped', 'Changed', 'Unbacked', 'Agreement', 'ms']),
     '|---|---|---|---|---|---|---|',
     ...table,
+    '',
+    '## Disagreements',
+    ...ok.flatMap((r) => r.misses.map((m) => `- ${r.name}: ${m}`)),
   ].join('\n');
 }
 
