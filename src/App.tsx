@@ -47,12 +47,19 @@ export function App(props: AppProps = {}): ReactElement {
   const { state } = review;
   return (
     <>
-      <header>
-        <p className="kicker">Client request → honest brief</p>
-        <h1>{APP.name}</h1>
-        <p className="tagline">
-          {APP.tagline}. Nothing appears as a fact unless the client’s own words prove it.
-        </p>
+      <header className="masthead">
+        <div>
+          <p className="kicker">Client request → honest brief</p>
+          <h1>{APP.name}</h1>
+          <p className="tagline">
+            {APP.tagline}. Nothing appears as a fact unless the client’s own words prove it.
+          </p>
+        </div>
+        <ul className="masthead-facts" aria-label="About this tool">
+          <li>No login</li>
+          <li>Every fact quoted</li>
+          <li>AI checked by code</li>
+        </ul>
       </header>
       {state.status === 'ready' ? (
         <ReviewScreen

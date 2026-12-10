@@ -136,7 +136,7 @@ export function ReviewScreen(props: ReviewScreenProps): ReactElement {
       <UndoBar label={props.lastChange} onUndo={props.onUndo} />
       <div className="layout">
         <div>
-          <OriginalRequest request={result.request} highlight={highlight} />
+          <OriginalRequest request={result.request} items={result.items} highlight={highlight} />
           <AssumptionsLog
             caught={result.caught}
             audit={auditSummary(result)}

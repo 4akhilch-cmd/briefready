@@ -26,7 +26,7 @@ function ItemActions({ item, onShow, onRemove, onStartEdit }: ItemViewProps): Re
   const name = `${DECISIONS[item.decision].title}: ${item.value}`;
   const { span } = item;
   return (
-    <div className="row">
+    <div className="row actions">
       {span ? (
         <button
           type="button"
@@ -56,17 +56,17 @@ function ItemActions({ item, onShow, onRemove, onStartEdit }: ItemViewProps): Re
 }
 
 function ItemView({ item, onShow, onRemove, onStartEdit }: ItemViewProps): ReactElement {
-  const title = DECISIONS[item.decision].title;
   return (
     <li className={`item label-${item.label}`}>
-      <p>
-        <span className="badge">{LABEL_TEXT[item.label]}</span> <strong>{title}:</strong>{' '}
-        {item.value}
-      </p>
-      {item.quote ? <p className="quote">“{item.quote}”</p> : null}
-      {item.reason ? <p className="hint">{item.reason}</p> : null}
-      {item.userNote ? <p className="hint">[User-noted] {item.userNote}</p> : null}
-      <ItemActions item={item} onShow={onShow} onRemove={onRemove} onStartEdit={onStartEdit} />
+      <span className="badge">{LABEL_TEXT[item.label]}</span>
+      <div className="item-body">
+        <p className="item-title">{DECISIONS[item.decision].title}</p>
+        <p className="item-value">{item.value}</p>
+        {item.quote ? <p className="quote">“{item.quote}”</p> : null}
+        {item.reason ? <p className="reason">{item.reason}</p> : null}
+        {item.userNote ? <p className="reason">[User-noted] {item.userNote}</p> : null}
+        <ItemActions item={item} onShow={onShow} onRemove={onRemove} onStartEdit={onStartEdit} />
+      </div>
     </li>
   );
 }
