@@ -4,7 +4,7 @@
  * and every open decision as "To be confirmed". Plain text for copying.
  */
 import { DECISIONS, checklistFor } from './checklist';
-import { settledCount } from './review';
+import { isSettled, settledCount } from './review';
 import type { DecisionId, ReviewItem, ReviewResult } from './types';
 
 /** Decisions whose Confirmed items become deliverables-checklist lines. */
@@ -24,12 +24,7 @@ export interface Brief {
 export function buildBrief(result: Pick<ReviewResult, 'request' | 'projectType' | 'items'>): Brief {
   const confirmed = result.items.filter((i) => i.label === 'confirmed');
   const { settled, total } = settledCount(result);
-  const openDecisions = checklistFor(result.projectType).filter(
-    (d) =>
-      !result.items.some(
-        (i) => i.decision === d && (i.label === 'confirmed' || i.label === 'excluded'),
-      ),
-  );
+  const openDecisions = checklistFor(result.projectType).filter((d) => !isSettled(result.items, d));
   return {
     request: result.request,
     confirmed,

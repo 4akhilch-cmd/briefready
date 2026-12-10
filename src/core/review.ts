@@ -25,7 +25,7 @@ export function buildReview({ request, proposals, mode }: ReviewInput): ReviewRe
   const items = [...withVague, ...missingItems(checklist, withVague)];
   const order = (d: DecisionId) => checklist.indexOf(d);
   items.sort((a, b) => order(a.decision) - order(b.decision));
-  return { request, projectType, mode, items, caught: verified.caught };
+  return { request, projectType, mode, items, caught: mode === 'ai' ? verified.caught : [] };
 }
 
 /** Unclear items for vague phrases whose decision has no Confirmed item yet. */
@@ -68,16 +68,17 @@ function missingItems(
     }));
 }
 
-/** Counts checklist decisions settled by a Confirmed or Excluded item. */
+/** A decision is settled only by a Confirmed item; "not wanted" leaves the rest of it open. */
+export function isSettled(items: readonly ReviewItem[], decision: DecisionId): boolean {
+  return items.some((i) => i.decision === decision && i.label === 'confirmed');
+}
+
+/** Counts checklist decisions settled by a Confirmed item. */
 export function settledCount(result: Pick<ReviewResult, 'projectType' | 'items'>): {
   settled: number;
   total: number;
 } {
   const checklist = checklistFor(result.projectType);
-  const settled = checklist.filter((d) =>
-    result.items.some(
-      (i) => i.decision === d && (i.label === 'confirmed' || i.label === 'excluded'),
-    ),
-  ).length;
+  const settled = checklist.filter((d) => isSettled(result.items, d)).length;
   return { settled, total: checklist.length };
 }

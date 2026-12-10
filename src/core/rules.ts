@@ -49,9 +49,25 @@ const FEATURES = [
   'live chat',
   'search',
   'newsletter',
+  'blog',
+  'gallery',
+  'whatsapp',
+  'online ordering',
+  'reviews',
+  'admin panel',
 ];
 const PAGES = ['home', 'about', 'contact', 'menu', 'gallery', 'services', 'pricing', 'blog', 'faq'];
-const AUDIENCE = anyOf(['people', 'users', 'customers', 'clients', 'visitors']);
+const AUDIENCE = anyOf([
+  'people',
+  'users',
+  'customers',
+  'clients',
+  'visitors',
+  'members',
+  'students',
+  'patients',
+  'buyers',
+]);
 
 /** One keyword rule: matches become Confirmed proposals for `decision`. */
 interface Rule {
@@ -86,6 +102,7 @@ export const RULES: readonly Rule[] = [
   ]),
   rule('features', [
     `\\b${anyOf(['let', 'allow', 'enable'])}s? ${AUDIENCE}\\b${rest(40)}`,
+    `\\b${AUDIENCE} ${anyOf(['can', 'should', 'must', 'will'])}\\b${rest(40)}`,
     `\\b${anyOf(FEATURES)}\\b${rest(20)}`,
   ]),
   rule('done', [
@@ -95,12 +112,22 @@ export const RULES: readonly Rule[] = [
 
 const MAX_PER_RULE = 3;
 
+/** Cuts a match that ends inside a word back to the last whole word. */
+export function wholeWords(request: string, start: number, match: string): string {
+  const next = request.charAt(start + match.length);
+  const cut = /[\p{L}\p{N}]/u.test(next)
+    ? match.slice(0, Math.max(0, match.lastIndexOf(' ')))
+    : match;
+  return cut.trim();
+}
+
 /** Proposes Confirmed items from keyword matches (never invents text). */
 export function rulesProposals(request: string): Proposal[] {
   return RULES.flatMap(({ decision, pattern }) =>
-    [...request.matchAll(pattern)].slice(0, MAX_PER_RULE).map((m) => {
-      const quote = m[0].trim();
-      return { decision, label: 'confirmed' as const, value: quote, quote };
-    }),
+    [...request.matchAll(pattern)]
+      .slice(0, MAX_PER_RULE)
+      .map((m) => wholeWords(request, m.index, m[0]))
+      .filter((quote) => quote.length > 0)
+      .map((quote) => ({ decision, label: 'confirmed' as const, value: quote, quote })),
   );
 }
