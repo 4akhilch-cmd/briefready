@@ -2,7 +2,7 @@
 
 Turn a vague project request into an evidence-backed brief, where nothing appears as a fact unless the client's own words prove it.
 
-**Live demo:** LIVE_URL (no login)
+**Live demo:**  (no login)
 
 ![Screenshot](docs/screenshot.png)
 
