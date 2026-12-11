@@ -2,7 +2,7 @@
 
 Turn a vague project request into an evidence-backed brief, where nothing appears as a fact unless the client's own words prove it.
 
-**Live demo:**  (no login)
+**Live demo:** https://briefready-delta-dusky.vercel.app (no login)
 
 ![Screenshot](docs/screenshot.png)
 

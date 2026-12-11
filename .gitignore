@@ -22,3 +22,5 @@ check.log
 CLAUDE.md
 docs/HANDOFF.md
 .claude/
+
+.vercel
