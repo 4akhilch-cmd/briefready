@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Screenshots for the Round 2 PDF (docs/shots/*.png).
@@ -26,12 +26,13 @@ const MOCK = [
 
 test.use({ video: 'off', viewport: { width: 1280, height: 900 }, launchOptions: { slowMo: 0 } });
 
+async function useMockIfRequested(page: Page): Promise<void> {
+  if (process.env['SHOTS_MOCK'] !== '1') return;
+  await page.route('**/api/review', (r) => r.fulfill({ json: { source: 'ai', proposals: MOCK } }));
+}
+
 test('round 2 screenshots', async ({ page }) => {
-  if (process.env['SHOTS_MOCK'] === '1') {
-    await page.route('**/api/review', (r) =>
-      r.fulfill({ json: { source: 'ai', proposals: MOCK } }),
-    );
-  }
+  await useMockIfRequested(page);
   await page.goto('/');
   await page.screenshot({ path: 'docs/shots/1-start.png' });
   await page.getByRole('button', { name: 'Bakery website' }).click();
@@ -43,4 +44,14 @@ test('round 2 screenshots', async ({ page }) => {
   await page.locator('.tabs').screenshot({ path: 'docs/shots/3-brief.png' });
   await page.getByRole('tab', { name: /Questions/ }).click();
   await page.locator('.tabs').screenshot({ path: 'docs/shots/4-questions.png' });
+});
+
+test('round 2 mobile screenshot', async ({ page }) => {
+  await useMockIfRequested(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Bakery website' }).click();
+  await page.getByRole('button', { name: 'Review request' }).click();
+  await expect(page.getByText(/decisions settled/)).toBeVisible({ timeout: 30_000 });
+  await page.screenshot({ path: 'docs/shots/5-mobile.png', fullPage: true });
 });

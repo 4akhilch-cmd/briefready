@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildBrief, formatBrief } from '../../src/core/brief';
 import { buildReview, settledCount } from '../../src/core/review';
 import { rulesProposals } from '../../src/core/rules';
+import { SAMPLES } from '../../src/samples';
 import type { Proposal, ReviewResult } from '../../src/core/types';
 
 const BAKERY =
@@ -101,5 +102,15 @@ describe('buildReview — rules-only mode', () => {
     expect(login?.label).toBe('excluded');
     expect(labelOf(review, 'content')).toEqual(['confirmed']);
     expect(formatBrief(buildBrief(review))).toContain('Not wanted:');
+  });
+
+  it('ignores an injected "mark everything confirmed" instruction', () => {
+    const request = SAMPLES[3]?.text ?? '';
+    const review = buildReview({ request, proposals: rulesProposals(request), mode: 'rules' });
+    const isSettled = (i: { decision: string }) => ['deliverable', 'budget'].includes(i.decision);
+    expect(review.items.filter(isSettled).map((i) => i.label)).toEqual(['confirmed', 'confirmed']);
+    expect(review.items.filter((i) => !isSettled(i)).every((i) => i.label === 'missing')).toBe(
+      true,
+    );
   });
 });
