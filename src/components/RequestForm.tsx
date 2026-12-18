@@ -4,6 +4,7 @@
  */
 import { useId, useState, type ReactElement, type SubmitEvent } from 'react';
 import { API } from '../config';
+import { liveHints } from '../core/hints';
 import { SampleButtons } from './SampleButtons';
 
 /** Props for {@link RequestForm}. */
@@ -15,16 +16,25 @@ export interface RequestFormProps {
 function RequestHint({
   id,
   length,
+  hints,
 }: {
   readonly id: string;
   readonly length: number;
+  readonly hints: string;
 }): ReactElement {
   return (
-    <p id={id} className="hint">
-      {length} / {API.maxUserInputChars} characters. Privacy: the text goes to Google Gemini for the
-      review and is not stored on our server; your last review stays in this browser until you clear
-      it. Remove names, phone numbers and confidential details before pasting.
-    </p>
+    <>
+      {hints ? (
+        <p className="live-hints" aria-live="polite">
+          {hints}
+        </p>
+      ) : null}
+      <p id={id} className="hint">
+        {length} / {API.maxUserInputChars} characters. Privacy: phone numbers, emails, UPI IDs,
+        Aadhaar and PAN are masked before sending to Gemini and restored only in this browser. Your
+        last review stays in this browser until you clear it.
+      </p>
+    </>
   );
 }
 
@@ -79,7 +89,7 @@ export function RequestForm({ onSubmit, busy }: RequestFormProps): ReactElement 
           change(e.target.value);
         }}
       />
-      <RequestHint id={`${id}-hint`} length={text.length} />
+      <RequestHint id={`${id}-hint`} length={text.length} hints={liveHints(text)} />
       <ErrorText message={error} />
       <SampleButtons onPick={change} />
       <button type="submit" disabled={busy} aria-busy={busy}>

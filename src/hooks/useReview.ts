@@ -3,7 +3,7 @@
  * State for one review: request → proposals (AI or keyword rules) → checks
  * in `src/core` → user edits, options, and client replies.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { DECISIONS } from '../core/checklist';
 import { replaceItem, removeItem, type ItemEdit } from '../core/edit';
 import { buildReview } from '../core/review';
@@ -46,6 +46,8 @@ export interface UseReview extends Omit<UseReply, 'clearReplyHistory'> {
   readonly toggleOption: (itemId: string, option: string) => void;
   /** Moves a higher-scope option to "Not included". */
   readonly excludeOption: (option: string) => void;
+  /** True while an AI upgrade is in flight over the instant rules result. */
+  readonly checkingAi: boolean;
 }
 
 /** Gets proposals from the API, or from local keyword rules if the network fails. */
@@ -148,11 +150,29 @@ function useReviewActions(
   setState: (s: ReviewState) => void,
   show: (r: ReviewResult) => void,
 ) {
+  const [checkingAi, setCheckingAi] = useState(false);
+  const inFlight = useRef(false);
   const reset = (): void => {
     clearAll();
     setState({ status: 'idle' });
   };
+  const runSubmit = async (text: string, fetchFn?: FetchLike): Promise<void> => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    clearAll();
+    const trimmed = text.trim();
+    show(buildReview({ request: trimmed, proposals: rulesProposals(trimmed), mode: 'rules' }));
+    setCheckingAi(true);
+    try {
+      const res = await fetchReview(trimmed, fetchFn);
+      if (res.mode === 'ai') show(res);
+    } finally {
+      inFlight.current = false;
+      setCheckingAi(false);
+    }
+  };
   return {
+    checkingAi,
     reset,
     resume: () => {
       if (draft.saved) setState({ status: 'ready', result: draft.saved });
@@ -161,11 +181,7 @@ function useReviewActions(
       draft.clear();
       reset();
     },
-    runSubmit: async (text: string, fetchFn?: FetchLike): Promise<void> => {
-      clearAll();
-      setState({ status: 'loading' });
-      show(await fetchReview(text.trim(), fetchFn));
-    },
+    runSubmit,
   };
 }
 

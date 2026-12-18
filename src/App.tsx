@@ -51,6 +51,7 @@ function renderReview(
       onToggleOption={review.toggleOption}
       onExcludeOption={review.excludeOption}
       replyBusy={review.replyBusy}
+      checkingAi={review.checkingAi}
       canUndoReply={review.canUndoReply}
       onApplyReply={(text) => {
         void review.applyClientReply(text);

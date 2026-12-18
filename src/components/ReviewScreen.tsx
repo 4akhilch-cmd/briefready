@@ -29,6 +29,7 @@ export interface ReviewScreenProps {
   readonly onToggleOption?: (itemId: string, option: string) => void;
   readonly onExcludeOption?: (option: string) => void;
   readonly replyBusy?: boolean;
+  readonly checkingAi?: boolean;
   readonly canUndoReply?: boolean;
   readonly onApplyReply?: (text: string) => void;
   readonly onResolveConflict?: (conflictId: string, choice: 'original' | 'reply') => void;
@@ -55,14 +56,21 @@ function Notices({ result }: { readonly result: ReviewResult }): ReactElement {
   );
 }
 
+function modeTag(checkingAi: boolean | undefined, mode: ReviewResult['mode']): string {
+  if (checkingAi) return 'Checking with AI…';
+  return mode === 'ai' ? 'AI-checked' : 'Rules only (AI unavailable)';
+}
+
 function SummaryBar({
   result,
+  checkingAi,
   onReset,
   onClear,
-}: Pick<ReviewScreenProps, 'result' | 'onReset' | 'onClear'>): ReactElement {
+}: Pick<ReviewScreenProps, 'result' | 'checkingAi' | 'onReset' | 'onClear'>): ReactElement {
   const { settled, total } = settledCount(result);
   const checklist =
     result.projectType === 'web' ? '10-decision web/app checklist' : '7-decision general checklist';
+  const modeLabel = modeTag(checkingAi, result.mode);
   return (
     <>
       <div className="summary row">
@@ -70,7 +78,7 @@ function SummaryBar({
           <strong>
             {settled} of {total}
           </strong>{' '}
-          decisions settled ({checklist})
+          decisions settled ({checklist}) <span className="tag">{modeLabel}</span>
         </p>
         <div className="row">
           <button type="button" className="secondary" onClick={onReset}>
@@ -111,7 +119,7 @@ function buildTabs(props: ReviewScreenProps, onShow: (span: Span) => void): TabS
         />
       ),
     },
-    { name: 'Draft brief', panel: <BriefPanel brief={buildBrief(result)} /> },
+    { name: 'Draft brief', panel: <BriefPanel brief={buildBrief(result)} questions={questions} /> },
     {
       name: `Questions (${String(questions.length)})`,
       panel: <QuestionsPanel key={questions.map((q) => q.text).join('|')} questions={questions} />,
@@ -162,6 +170,40 @@ function IgnoredLines({ result }: { readonly result: ReviewResult }): ReactEleme
   );
 }
 
+function LeftColumn({
+  props,
+  highlight,
+  onShow,
+}: {
+  readonly props: ReviewScreenProps;
+  readonly highlight: Span | null;
+  readonly onShow: (span: Span) => void;
+}): ReactElement {
+  const { result } = props;
+  return (
+    <div>
+      <OriginalRequest request={result.request} items={result.items} highlight={highlight} />
+      {props.onApplyReply && props.onUndoReply ? (
+        <ReplyBox
+          version={result.version ?? 1}
+          replies={result.replies ?? []}
+          busy={props.replyBusy ?? false}
+          canUndoReply={props.canUndoReply ?? false}
+          onApplyReply={props.onApplyReply}
+          onUndoReply={props.onUndoReply}
+        />
+      ) : null}
+      <IgnoredLines result={result} />
+      <AssumptionsLog
+        caught={result.caught}
+        audit={auditSummary(result)}
+        onShow={onShow}
+        request={result.request}
+      />
+    </div>
+  );
+}
+
 /**
  * Renders the full review of one request.
  * @param props See {@link ReviewScreenProps}.
@@ -172,7 +214,12 @@ export function ReviewScreen(props: ReviewScreenProps): ReactElement {
   const { result } = props;
   return (
     <>
-      <SummaryBar result={result} onReset={props.onReset} onClear={props.onClear} />
+      <SummaryBar
+        result={result}
+        checkingAi={props.checkingAi ?? false}
+        onReset={props.onReset}
+        onClear={props.onClear}
+      />
       <ConflictsBox
         conflicts={result.conflicts ?? []}
         onShow={setHighlight}
@@ -180,25 +227,7 @@ export function ReviewScreen(props: ReviewScreenProps): ReactElement {
       />
       <UndoBar label={props.lastChange} onUndo={props.onUndo} />
       <div className="layout">
-        <div>
-          <OriginalRequest request={result.request} items={result.items} highlight={highlight} />
-          {props.onApplyReply && props.onUndoReply ? (
-            <ReplyBox
-              version={result.version ?? 1}
-              replies={result.replies ?? []}
-              busy={props.replyBusy ?? false}
-              canUndoReply={props.canUndoReply ?? false}
-              onApplyReply={props.onApplyReply}
-              onUndoReply={props.onUndoReply}
-            />
-          ) : null}
-          <IgnoredLines result={result} />
-          <AssumptionsLog
-            caught={result.caught}
-            audit={auditSummary(result)}
-            onShow={setHighlight}
-          />
-        </div>
+        <LeftColumn props={props} highlight={highlight} onShow={setHighlight} />
         <Tabs tabs={buildTabs(props, setHighlight)} />
       </div>
     </>
