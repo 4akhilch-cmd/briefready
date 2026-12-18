@@ -18,6 +18,7 @@ import { QuestionsPanel } from './QuestionsPanel';
 import { ReplyBox } from './ReplyBox';
 import { ReviewList } from './ReviewList';
 import { SettledMeter } from './SettledMeter';
+import { SignOffPanel } from './SignOffPanel';
 import { Tabs, type TabSpec } from './Tabs';
 
 /** Props for {@link ReviewScreen}. */
@@ -114,6 +115,10 @@ function buildTabs(props: ReviewScreenProps, onShow: (span: Span) => void): TabS
     {
       name: `Questions (${String(questions.length)})`,
       panel: <QuestionsPanel key={questions.map((q) => q.text).join('|')} questions={questions} />,
+    },
+    {
+      name: 'Sign-off summary',
+      panel: <SignOffPanel result={result} onShow={onShow} />,
     },
   ];
 }

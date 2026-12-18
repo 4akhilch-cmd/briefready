@@ -927,3 +927,101 @@ button.chip-exclude {
   cursor: pointer;
   color: var(--ink-2);
 }
+
+/* Improvement 3: sign-off summary + A4 print stylesheet */
+.signoff-gate {
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 1rem;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+}
+.gate-blocked {
+  border-color: var(--redline);
+}
+.gate-ready {
+  border-color: var(--green-ink);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.blocker-list {
+  margin: 0.4rem 0 0.7rem;
+  padding-left: 1.2rem;
+  font-size: 0.88rem;
+}
+.signoff-sheet {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--ink);
+  background: #fff;
+}
+.signoff-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+.signoff-head h3 {
+  margin: 0;
+}
+.signoff-section {
+  margin-bottom: 0.85rem;
+}
+.signoff-section h4 {
+  margin: 0 0 0.3rem;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.signoff-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.94rem;
+}
+.signoff-list li {
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.approval-line {
+  margin-top: 1.4rem;
+  padding-top: 0.8rem;
+  border-top: 1.5px solid var(--ink);
+  font-family: var(--serif);
+}
+.signoff-footer {
+  margin-top: 0.6rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  .masthead,
+  .summary,
+  .meter,
+  .notice,
+  .conflicts-box,
+  .undo,
+  .layout > div:first-child,
+  [role='tablist'],
+  .no-print {
+    display: none !important;
+  }
+  .layout,
+  .tabs,
+  .signoff-sheet {
+    display: block !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}

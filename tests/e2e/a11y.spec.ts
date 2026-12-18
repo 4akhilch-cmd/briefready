@@ -89,3 +89,32 @@ test('Improvement 2: client reply round trip moves meter, persists on refresh, a
   await expect(page.getByText('5 of 10')).toBeVisible();
   await expect(page.getByText(/What changed \(v2\)/)).toBeVisible();
 });
+
+test('Improvement 3: sign-off gate is blocked when open, unlocks when settled', async ({
+  page,
+}) => {
+  await page.unroute('**/api/review');
+  await page.route('**/api/review', (route) => route.abort());
+  await page.goto('/');
+  await page
+    .getByLabel('Client request')
+    .fill(
+      'Need a logo for my cafe with vector files. We will provide the brand guide. Launch by 20 January 2027. Budget ₹10k. 2 rounds of revisions.',
+    );
+  await page.getByRole('button', { name: 'Review request' }).click();
+  await page.getByRole('tab', { name: 'Sign-off summary' }).click();
+  await expect(page.getByText(/Not ready for sign-off/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy the blocker questions' })).toBeVisible();
+  await expect(page.getByText(/untraced: 0/)).toBeVisible();
+  await expectAccessible(page);
+
+  // Resolve the remaining open decisions via client reply
+  await page
+    .getByLabel('Client reply message')
+    .fill('Done when we send written approval. Customers can view our menu.');
+  await page.getByRole('button', { name: 'Apply reply' }).click();
+  await page.getByRole('tab', { name: 'Sign-off summary' }).click();
+  await expect(page.getByText(/Ready for sign-off/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Print / Save as PDF' })).toBeVisible();
+  await expectAccessible(page);
+});
