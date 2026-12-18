@@ -14,6 +14,10 @@ export interface ReviewListProps {
   readonly onShow: (span: Span) => void;
   readonly onEdit: (id: string, edit: ItemEdit) => boolean;
   readonly onRemove: (id: string) => void;
+  readonly selectedOptions?: Readonly<Record<string, readonly string[]>>;
+  readonly excludedOptions?: readonly string[];
+  readonly onToggleOption?: (itemId: string, option: string) => void;
+  readonly onExcludeOption?: (option: string) => void;
 }
 
 /**
@@ -21,7 +25,12 @@ export interface ReviewListProps {
  * @param props See {@link ReviewListProps}.
  * @returns The grouped lists.
  */
-export function ReviewList({ items, ...actions }: ReviewListProps): ReactElement {
+export function ReviewList({
+  items,
+  selectedOptions,
+  excludedOptions,
+  ...actions
+}: ReviewListProps): ReactElement {
   return (
     <>
       {LABEL_ORDER.map((label) => {
@@ -38,7 +47,13 @@ export function ReviewList({ items, ...actions }: ReviewListProps): ReactElement
             </h3>
             <ul>
               {group.map((item) => (
-                <ItemCard key={item.id} item={item} {...actions} />
+                <ItemCard
+                  key={item.id}
+                  item={item}
+                  selectedOptions={selectedOptions?.[item.id] ?? []}
+                  excludedOptions={excludedOptions ?? []}
+                  {...actions}
+                />
               ))}
             </ul>
           </section>

@@ -6,6 +6,7 @@
 import { DECISIONS, checklistFor } from './checklist';
 import { isSettled, settledCount } from './review';
 import type { DecisionId, ReviewItem, ReviewResult } from './types';
+import { HEDGE_REASON } from './verify';
 
 /** Decisions whose Confirmed items become deliverables-checklist lines. */
 const DELIVERABLE_DECISIONS: readonly DecisionId[] = ['deliverable', 'features', 'pages'];
@@ -15,6 +16,8 @@ export interface Brief {
   readonly request: string;
   readonly confirmed: readonly ReviewItem[];
   readonly excluded: readonly ReviewItem[];
+  readonly excludedOptions: readonly string[];
+  readonly maybeLater: readonly ReviewItem[];
   readonly deliverables: readonly string[];
   readonly open: readonly { readonly title: string; readonly detail: string }[];
   readonly settled: string;
@@ -55,7 +58,9 @@ export function normaliseDeliverable(value: string): string {
 }
 
 /** Builds the brief from the (possibly user-edited) review. */
-export function buildBrief(result: Pick<ReviewResult, 'request' | 'projectType' | 'items'>): Brief {
+export function buildBrief(
+  result: Pick<ReviewResult, 'request' | 'projectType' | 'items' | 'excludedOptions'>,
+): Brief {
   const active = result.items.filter((i) => !i.superseded);
   const confirmed = active.filter((i) => i.label === 'confirmed');
   const { settled, total } = settledCount(result);
@@ -64,6 +69,8 @@ export function buildBrief(result: Pick<ReviewResult, 'request' | 'projectType' 
     request: result.request,
     confirmed,
     excluded: active.filter((i) => i.label === 'excluded'),
+    excludedOptions: result.excludedOptions ?? [],
+    maybeLater: active.filter((i) => i.label === 'unclear' && i.reason === HEDGE_REASON),
     deliverables: confirmed
       .filter((i) => DELIVERABLE_DECISIONS.includes(i.decision))
       .map((i) => normaliseDeliverable(i.value)),
@@ -102,9 +109,13 @@ export function formatBrief(brief: Brief): string {
       'Confirmed (client’s own words):',
       brief.confirmed.map((i) => `- ${itemLine(i)}`),
     ),
+    ...section('Not included:', [
+      ...brief.excluded.map((i) => `- ${itemLine(i)}`),
+      ...brief.excludedOptions.map((o) => `- ${o} [User-noted: not included]`),
+    ]),
     ...section(
-      'Not wanted:',
-      brief.excluded.map((i) => `- ${itemLine(i)}`),
+      'Maybe later (not in this price):',
+      brief.maybeLater.map((i) => `- ${itemLine(i)}`),
     ),
     ...section(
       'Deliverables checklist:',

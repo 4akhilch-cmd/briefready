@@ -9,6 +9,7 @@ import type { ItemEdit } from '../core/edit';
 import type { ReviewItem, Span } from '../core/types';
 import { ItemEditor } from './ItemEditor';
 import { LABEL_TEXT } from './labels';
+import { OptionChips } from './OptionChips';
 
 /** Props for {@link ItemCard}. */
 export interface ItemCardProps {
@@ -16,6 +17,10 @@ export interface ItemCardProps {
   readonly onShow: (span: Span) => void;
   readonly onEdit: (id: string, edit: ItemEdit) => boolean;
   readonly onRemove: (id: string) => void;
+  readonly selectedOptions?: readonly string[];
+  readonly excludedOptions?: readonly string[];
+  readonly onToggleOption?: (itemId: string, option: string) => void;
+  readonly onExcludeOption?: (option: string) => void;
 }
 
 interface ItemViewProps extends Omit<ItemCardProps, 'onEdit'> {
@@ -55,7 +60,16 @@ function ItemActions({ item, onShow, onRemove, onStartEdit }: ItemViewProps): Re
   );
 }
 
-function ItemView({ item, onShow, onRemove, onStartEdit }: ItemViewProps): ReactElement {
+function ItemView({
+  item,
+  onShow,
+  onRemove,
+  onStartEdit,
+  selectedOptions = [],
+  excludedOptions = [],
+  onToggleOption,
+  onExcludeOption,
+}: ItemViewProps): ReactElement {
   const cls = `item label-${item.label}${item.superseded ? ' item-superseded' : ''}`;
   return (
     <li className={cls}>
@@ -69,6 +83,15 @@ function ItemView({ item, onShow, onRemove, onStartEdit }: ItemViewProps): React
         {item.quote ? <p className="quote">“{item.quote}”</p> : null}
         {item.reason ? <p className="reason">{item.reason}</p> : null}
         {item.userNote ? <p className="reason">[User-noted] {item.userNote}</p> : null}
+        {onToggleOption && onExcludeOption ? (
+          <OptionChips
+            item={item}
+            selected={selectedOptions}
+            excluded={excludedOptions}
+            onToggle={onToggleOption}
+            onExclude={onExcludeOption}
+          />
+        ) : null}
         <ItemActions item={item} onShow={onShow} onRemove={onRemove} onStartEdit={onStartEdit} />
       </div>
     </li>

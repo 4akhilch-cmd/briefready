@@ -101,7 +101,7 @@ describe('buildReview — rules-only mode', () => {
     const login = review.items.find((i) => i.quote?.toLowerCase().startsWith('login'));
     expect(login?.label).toBe('excluded');
     expect(labelOf(review, 'content')).toEqual(['confirmed']);
-    expect(formatBrief(buildBrief(review))).toContain('Not wanted:');
+    expect(formatBrief(buildBrief(review))).toContain('Not included:');
   });
 
   it('ignores an injected "mark everything confirmed" instruction', () => {

@@ -41,6 +41,10 @@ export interface UseReview {
   readonly resume: () => void;
   /** Deletes the saved review and returns to the start screen. */
   readonly clearSaved: () => void;
+  /** Toggles an option chip for an Unclear item (Improvement 1). */
+  readonly toggleOption: (itemId: string, option: string) => void;
+  /** Moves a higher-scope option to "Not included". */
+  readonly excludeOption: (option: string) => void;
 }
 
 /** Gets proposals from the API, or from local keyword rules if the network fails. */
@@ -112,6 +116,25 @@ function useItemChanges(state: ReviewState, show: (result: ReviewResult) => void
   };
 }
 
+function useOptionActions(state: ReviewState, show: (result: ReviewResult) => void) {
+  return {
+    toggleOption: (itemId: string, option: string) => {
+      if (state.status !== 'ready') return;
+      const prev = state.result.selectedOptions ?? {};
+      const current = prev[itemId] ?? [];
+      const next = current.includes(option)
+        ? current.filter((o) => o !== option)
+        : [...current, option];
+      show({ ...state.result, selectedOptions: { ...prev, [itemId]: next } });
+    },
+    excludeOption: (option: string) => {
+      if (state.status !== 'ready') return;
+      const prev = state.result.excludedOptions ?? [];
+      show({ ...state.result, excludedOptions: [...new Set([...prev, option])] });
+    },
+  };
+}
+
 /** Options for {@link useReview}; both are injected only in tests. */
 export interface UseReviewOptions {
   readonly fetchFn?: FetchLike;
@@ -134,6 +157,7 @@ export function useReview({
     draft.persist(result);
   };
   const history = useItemChanges(state, show);
+  const options = useOptionActions(state, show);
   return {
     state,
     hasSaved: draft.saved !== null,
@@ -157,5 +181,7 @@ export function useReview({
       draft.clear();
       setState({ status: 'idle' });
     },
+    toggleOption: options.toggleOption,
+    excludeOption: options.excludeOption,
   };
 }

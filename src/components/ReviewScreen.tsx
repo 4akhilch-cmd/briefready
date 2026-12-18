@@ -24,6 +24,8 @@ export interface ReviewScreenProps {
   readonly result: ReviewResult;
   readonly onEdit: (id: string, edit: ItemEdit) => boolean;
   readonly onRemove: (id: string) => void;
+  readonly onToggleOption?: (itemId: string, option: string) => void;
+  readonly onExcludeOption?: (option: string) => void;
   readonly lastChange: string | null;
   readonly onUndo: () => void;
   readonly onReset: () => void;
@@ -84,13 +86,22 @@ function SummaryBar({
 }
 
 function buildTabs(props: ReviewScreenProps, onShow: (span: Span) => void): TabSpec[] {
-  const { result, onEdit, onRemove } = props;
+  const { result, onEdit, onRemove, onToggleOption, onExcludeOption } = props;
   const questions = buildQuestions(result.items, result.conflicts, result.selectedOptions);
   return [
     {
       name: `Review (${String(result.items.length)})`,
       panel: (
-        <ReviewList items={result.items} onShow={onShow} onEdit={onEdit} onRemove={onRemove} />
+        <ReviewList
+          items={result.items}
+          onShow={onShow}
+          onEdit={onEdit}
+          onRemove={onRemove}
+          selectedOptions={result.selectedOptions ?? {}}
+          excludedOptions={result.excludedOptions ?? []}
+          {...(onToggleOption ? { onToggleOption } : {})}
+          {...(onExcludeOption ? { onExcludeOption } : {})}
+        />
       ),
     },
     { name: 'Draft brief', panel: <BriefPanel brief={buildBrief(result)} /> },

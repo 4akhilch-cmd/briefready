@@ -53,12 +53,15 @@ test('main journey: sample → review → highlight → brief → questions', as
   await expect(page.getByRole('heading', { name: /AI assumptions caught \(1\)/ })).toBeVisible();
   await page.getByRole('button', { name: 'Show in request' }).first().click();
   await expect(page.locator('mark')).toBeVisible();
+  await page.getByRole('button', { name: /\+ WhatsApp enquiry only/ }).click();
   await expectAccessible(page);
   await page.getByRole('tab', { name: 'Draft brief' }).click();
   await expect(page.getByRole('textbox', { name: /Draft brief/ })).toContainText(
     'Deliverables checklist:',
   );
   await page.getByRole('tab', { name: /Questions/ }).click();
-  await expect(page.getByRole('textbox', { name: /Message to the client/ })).toContainText('1.');
+  await expect(page.getByRole('textbox', { name: /Message to the client/ })).toContainText(
+    '(a) WhatsApp enquiry only',
+  );
   await expectAccessible(page);
 });

@@ -847,3 +847,48 @@ legend {
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
+
+/* Improvement 1: option cards for Unclear items */
+.option-card {
+  margin-top: 0.55rem;
+  padding: 0.55rem 0.7rem;
+  background: var(--paper);
+  border-left: 3px solid var(--ochre);
+}
+.option-split {
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  margin: 0 0 0.45rem !important;
+}
+.option-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.65rem;
+  align-items: center;
+}
+.chip-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+button.chip {
+  padding: 0.22rem 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  background: var(--sheet);
+  color: var(--ink);
+  border: 1px solid var(--ink-2);
+  box-shadow: none;
+}
+button.chip.chip-on {
+  background: var(--ink);
+  color: var(--sheet);
+  border-color: var(--ink);
+}
+button.chip-exclude {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--redline);
+}

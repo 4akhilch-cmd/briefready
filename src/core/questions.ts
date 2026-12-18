@@ -80,13 +80,16 @@ export function buildQuestions(
   );
   const sorted = [...open].sort((a, b) => DECISIONS[a.decision].risk - DECISIONS[b.decision].risk);
   const offset = conflictQs.length;
-  const itemQs: ClientQuestion[] = sorted.map((item, idx) => ({
-    decision: item.decision,
-    text: appendOptions(questionText(item), selectedOptions?.[item.id]),
-    rank: offset + idx + 1,
-    ticked: offset + idx < TICKED_BY_DEFAULT,
-    itemId: item.id,
-  }));
+  const itemQs: ClientQuestion[] = sorted.map((item, idx) => {
+    const picked = selectedOptions?.[item.id];
+    return {
+      decision: item.decision,
+      text: appendOptions(questionText(item), picked),
+      rank: offset + idx + 1,
+      ticked: offset + idx < TICKED_BY_DEFAULT || (picked !== undefined && picked.length > 0),
+      itemId: item.id,
+    };
+  });
   return [...conflictQs, ...itemQs];
 }
 
