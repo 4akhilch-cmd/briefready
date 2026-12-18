@@ -789,3 +789,61 @@ legend {
   border: 1.5px solid var(--ink);
   background: var(--sheet);
 }
+
+/* Conflicts, superseded items, source tags, ignored chat lines */
+.conflicts-box {
+  border-top: 5px solid var(--redline);
+  margin-bottom: 0.9rem;
+}
+.conflicts-box h2 {
+  margin-top: 0;
+  color: var(--redline);
+}
+.conflict-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.conflict-item {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.conflict-item:last-child {
+  border-bottom: 0;
+}
+.conflict-msg {
+  margin: 0 0 0.35rem;
+  font-weight: 600;
+}
+.conflict-quotes {
+  gap: 0.5rem 1rem;
+}
+.quote-btn {
+  font-family: var(--serif);
+  font-style: italic;
+}
+.item-superseded {
+  opacity: 0.68;
+}
+.item-superseded .item-value {
+  text-decoration: line-through;
+  text-decoration-color: var(--strike);
+}
+.source-tag {
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.3rem;
+  border: 1px solid var(--ink);
+  font-size: 0.65rem;
+  color: var(--ink);
+}
+.ignored-lines {
+  margin-top: 0.8rem;
+  font-size: 0.9rem;
+}
+.ignored-lines summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}

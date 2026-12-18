@@ -12,7 +12,7 @@ interface Normalised {
   readonly map: readonly number[];
 }
 
-const WORD_CHAR = /[\p{L}\p{N}₹$€£%]/u;
+const WORD_CHAR = /[\p{L}\p{M}\p{N}₹$€£%]/u;
 
 /** Lower-cases and turns every run of non-word characters into one space. */
 export function normalise(source: string): Normalised {
@@ -38,19 +38,29 @@ export function normalise(source: string): Normalised {
 
 /** Finds where `quote` occurs in `request`; null when it does not occur. */
 export function findQuote(request: string, quote: string): Span | null {
+  return findAllQuotes(request, quote)[0] ?? null;
+}
+
+/** Finds every whole-word occurrence of `quote` in `request`, in order. */
+export function findAllQuotes(request: string, quote: string): Span[] {
   const needle = normalise(quote).text;
-  if (needle.length < 2) return null;
+  if (needle.length < 2) return [];
   const hay = normalise(request);
-  const at = findWholeWords(hay.text, needle);
-  if (at < 0) return null;
-  const start = hay.map[at] ?? 0;
-  const end = (hay.map[at + needle.length - 1] ?? start) + 1;
-  return { start, end };
+  const spans: Span[] = [];
+  let from = 0;
+  for (;;) {
+    const at = findWholeWordsFrom(hay.text, needle, from);
+    if (at < 0) return spans;
+    const start = hay.map[at] ?? 0;
+    const end = (hay.map[at + needle.length - 1] ?? start) + 1;
+    spans.push({ start, end });
+    from = at + needle.length;
+  }
 }
 
 /** Index of `needle` in `hay` starting and ending on word boundaries, or -1. */
-function findWholeWords(hay: string, needle: string): number {
-  let from = 0;
+function findWholeWordsFrom(hay: string, needle: string, startFrom: number): number {
+  let from = startFrom;
   for (;;) {
     const at = hay.indexOf(needle, from);
     if (at < 0) return -1;

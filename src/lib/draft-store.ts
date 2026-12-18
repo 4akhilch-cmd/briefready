@@ -26,6 +26,10 @@ const ItemSchema = z.object({
   span: SpanSchema.optional(),
   reason: z.string().optional(),
   userNote: z.string().optional(),
+  superseded: z.boolean().optional(),
+  approximate: z.boolean().optional(),
+  source: z.enum(['request', 'reply', 'user']).optional(),
+  replyIndex: z.number().int().min(0).optional(),
 });
 
 const CaughtSchema = z.object({
@@ -37,6 +41,41 @@ const CaughtSchema = z.object({
   span: SpanSchema.optional(),
 });
 
+const ConflictSchema = z.object({
+  id: z.string(),
+  kind: z.enum([
+    'style-budget',
+    'page-count',
+    'scope-complexity',
+    'budget-scope',
+    'deadline',
+    'reply',
+  ]),
+  decision: DecisionSchema,
+  message: z.string(),
+  quotes: z.tuple([z.string(), z.string()]),
+  spans: z.tuple([SpanSchema, SpanSchema]).optional(),
+  question: z.string(),
+  originalItemId: z.string().optional(),
+  replyValue: z.string().optional(),
+  replyQuote: z.string().optional(),
+  replySpan: SpanSchema.optional(),
+  resolved: z.boolean().optional(),
+});
+
+const IgnoredLineSchema = z.object({
+  sender: z.string(),
+  text: z.string(),
+  span: SpanSchema,
+});
+
+const ClientReplySchema = z.object({
+  text: z.string(),
+  version: z.number().int().min(1),
+  changes: z.array(z.string()),
+  unmatched: z.array(z.string()),
+});
+
 const ResultSchema = z.object({
   request: z.string(),
   projectType: z.enum(['web', 'general']),
@@ -44,6 +83,12 @@ const ResultSchema = z.object({
   items: z.array(ItemSchema),
   caught: z.array(CaughtSchema),
   proposed: z.number().int().min(0).optional(),
+  conflicts: z.array(ConflictSchema).optional(),
+  ignoredLines: z.array(IgnoredLineSchema).optional(),
+  replies: z.array(ClientReplySchema).optional(),
+  version: z.number().int().min(1).optional(),
+  selectedOptions: z.record(z.string(), z.array(z.string())).optional(),
+  excludedOptions: z.array(z.string()).optional(),
 });
 
 /** Browser storage if available (private mode or SSR may block it). */

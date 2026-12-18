@@ -38,6 +38,14 @@ export function ErrorText({ message }: { readonly message: string }): ReactEleme
 }
 
 const TOO_SHORT = `Paste a real request (at least ${String(API.minRequestChars)} characters).`;
+const TOO_LONG = `Request is too long (maximum ${API.maxUserInputChars.toLocaleString('en-US')} characters).`;
+
+function validateRequest(text: string): string {
+  const len = text.trim().length;
+  if (len < API.minRequestChars) return TOO_SHORT;
+  if (len > API.maxUserInputChars) return TOO_LONG;
+  return '';
+}
 
 /**
  * Renders the request textarea, sample buttons and the Review button.
@@ -50,9 +58,9 @@ export function RequestForm({ onSubmit, busy }: RequestFormProps): ReactElement 
   const id = useId();
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    const tooShort = text.trim().length < API.minRequestChars;
-    setError(tooShort ? TOO_SHORT : '');
-    if (!tooShort) onSubmit(text.trim());
+    const message = validateRequest(text);
+    setError(message);
+    if (!message) onSubmit(text.trim());
   };
   const change = (value: string): void => {
     setText(value);
@@ -64,7 +72,6 @@ export function RequestForm({ onSubmit, busy }: RequestFormProps): ReactElement 
       <textarea
         id={id}
         rows={7}
-        maxLength={API.maxUserInputChars}
         value={text}
         aria-describedby={`${id}-hint`}
         placeholder="Paste the client's message here…"

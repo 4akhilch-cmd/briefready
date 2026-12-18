@@ -26,6 +26,10 @@ const DELIVERABLES = [
   'online store',
   'online shop',
   'e-?commerce site',
+  'site',
+  'store',
+  'shop',
+  'portal',
   'logo',
   'video',
   'brochure',
@@ -40,6 +44,7 @@ const DELIVERABLES = [
 ];
 const FEATURES = [
   'contact form',
+  'online booking',
   'booking',
   'payments?',
   'login',
@@ -51,7 +56,7 @@ const FEATURES = [
   'newsletter',
   'blog',
   'gallery',
-  'whatsapp',
+  'whatsapp(?:\\s+button)?',
   'online ordering',
   'reviews',
   'admin panel',
@@ -77,25 +82,36 @@ interface Rule {
 
 const rule = (decision: DecisionId, alternatives: readonly string[]): Rule => ({
   decision,
-  pattern: new RegExp(alternatives.join('|'), 'gi'),
+  pattern: new RegExp(alternatives.join('|'), 'giu'),
 });
 
 /** Rule table. Every match is a real span of the request. */
 export const RULES: readonly Rule[] = [
-  rule('deliverable', [`\\b${anyOf(DELIVERABLES)}\\b(?: for ${rest(30)})?`]),
-  rule('budget', [`${CURRENCY}\\s?\\d[\\d,.]*\\s?${UNIT}?\\b`, `\\b\\d[\\d,.]*\\s?${UNIT}\\b`]),
+  rule('deliverable', [`\\b${anyOf(DELIVERABLES)}\\b(?: for ${rest(30)})?`, `वेबसाइट|ऐप`]),
+  rule('budget', [
+    `${CURRENCY}\\s?\\d[\\d,.]*\\s?${UNIT}?\\b`,
+    `\\b\\d[\\d,.]*\\s?${UNIT}\\b`,
+    `\\bbudget\\s+(?:is\\s+)?(?:around\\s+|approx\\s+|max\\s+)?\\d[\\d,.]*\\s?${UNIT}?\\b`,
+    `\\bbudget\\s+(?:is\\s+)?(?:not\\s+(?:fixed|decided|sure|final)|tbd)\\b`,
+  ]),
   rule('deadline', [
     `\\b${anyOf(['by', 'before', 'within', 'in', 'on'])}\\s+\\d+\\s+${anyOf(['days?', 'weeks?', 'months?'])}\\b`,
-    `\\b${anyOf(['by', 'before', 'on'])}\\s+(?:next\\s+)?${anyOf([WEEKDAY, 'week', 'month'])}\\b`,
-    `\\b${anyOf(['by', 'before', 'on'])}\\s+\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}`,
-    `\\b${anyOf(['by', 'before', 'on'])}\\s+${MONTH}\\s*\\d{0,2}\\b`,
+    `\\b(?:latest\\s+)?${anyOf(['by', 'before', 'on'])}\\s+(?:next\\s+|this\\s+)?${anyOf([WEEKDAY, 'week', 'month\\s+end', 'end\\s+of\\s+(?:the\\s+)?month', 'month', 'diwali', 'holi', 'eid'])}\\b`,
+    `\\b${anyOf(['by', 'before', 'on'])}\\s+\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}(?:\\s+\\d{4})?`,
+    `\\b${anyOf(['by', 'before', 'on'])}\\s+${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?\\b`,
+    `\\b${anyOf(['by', 'before', 'on'])}\\s+\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}\\b`,
+    `\\b(?:kal|agle\\s+hafte)\\b`,
   ]),
   rule('pages', [
-    `\\b\\d+\\s*${anyOf(['pages?', 'screens?'])}\\b`,
+    `\\bpages?\\s*[:\\-]\\s*\\d+(?:\\s*-\\s*\\d+)?\\b`,
+    `\\b\\d+(?:\\s*-\\s*\\d+)?\\s*${anyOf(['pages?', 'screens?'])}\\b`,
+    `\\d+\\s*पेज`,
+    `\\b(?:one|single)\\s+page\\b`,
     `\\b${anyOf(PAGES)}\\s+${anyOf(['pages?', 'sections?'])}\\b`,
   ]),
   rule('hosting', [
-    `\\b${anyOf(['domain', 'hosting', 'godaddy', 'hostinger', 'netlify', 'vercel'])}\\b${rest(25)}`,
+    `\\balready\\s+have\\s+(?:a\\s+)?(?:domain|hosting)${rest(25)}`,
+    `\\b${anyOf(['domain', 'hosting', 'godaddy', 'hostinger', 'netlify', 'vercel', 'namecheap', 'cloudflare'])}\\b${rest(25)}`,
   ]),
   rule('content', [
     `\\b${anyOf(['we', 'i'])}(?: will|'ll)? ${anyOf(['provide', 'give', 'send', 'share', 'supply'])}\\b${rest(40)}`,
@@ -103,7 +119,8 @@ export const RULES: readonly Rule[] = [
   rule('features', [
     `\\b${anyOf(['let', 'allow', 'enable'])}s? ${AUDIENCE}\\b${rest(40)}`,
     `\\b${AUDIENCE} ${anyOf(['can', 'should', 'must', 'will'])}\\b${rest(40)}`,
-    `\\b${anyOf(FEATURES)}\\b${rest(20)}`,
+    `\\b${anyOf(FEATURES)}\\b`,
+    `ऑनलाइन\\s+ऑर्डर|ऑनलाइन\\s+बुकिंग`,
   ]),
   rule('revisions', [
     `\\b${anyOf(['\\d+', 'one', 'two', 'three', 'four', 'five'])}\\s+${anyOf(['rounds? of', 'free'])}?\\s*${anyOf(['revisions?', 'changes', 'edits', 'iterations'])}\\b`,
@@ -113,12 +130,12 @@ export const RULES: readonly Rule[] = [
   ]),
 ];
 
-const MAX_PER_RULE = 3;
+const MAX_PER_RULE = 6;
 
 /** Cuts a match that ends inside a word back to the last whole word. */
 export function wholeWords(request: string, start: number, match: string): string {
   const next = request.charAt(start + match.length);
-  const cut = /[\p{L}\p{N}]/u.test(next)
+  const cut = /[\p{L}\p{M}\p{N}]/u.test(next)
     ? match.slice(0, Math.max(0, match.lastIndexOf(' ')))
     : match;
   return cut.trim();

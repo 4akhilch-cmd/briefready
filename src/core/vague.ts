@@ -3,6 +3,7 @@
  * Vague-word check: values made only of subjective or filler words cannot be
  * Confirmed, and vague phrases in the request become Unclear items.
  */
+import { isInsideHedgePhrase } from './context';
 import { findQuote, words } from './text';
 import type { DecisionId, Span } from './types';
 
@@ -140,10 +141,41 @@ export function findVagueTerms(request: string): VagueHit[] {
   return hits;
 }
 
+/** Returns the vague family decision for a vague-only value, or null. */
+export function vagueFamilyFor(value: string): DecisionId | null {
+  const norm = words(value).join(' ');
+  for (const family of VAGUE_FAMILIES) {
+    if (
+      family.phrases.some(
+        (p) => norm === p || norm.split(' ').every((w) => words(p).includes(w) || FILLER.has(w)),
+      )
+    ) {
+      return family.decision;
+    }
+  }
+  return null;
+}
+
+/** Strips leading style-vague words from a deliverable value when concrete nouns remain. */
+export function stripLeadingVague(value: string): string {
+  const styleWords = new Set(
+    VAGUE_FAMILIES.filter((f) => f.decision === 'style').flatMap((f) =>
+      f.phrases.flatMap((p) => words(p)),
+    ),
+  );
+  const parts = value.trim().split(/\s+/);
+  let i = 0;
+  while (i < parts.length && styleWords.has((parts[i] ?? '').toLowerCase())) {
+    i += 1;
+  }
+  const rest = parts.slice(i).join(' ').trim();
+  return rest.length > 0 ? rest : value.trim();
+}
+
 function firstHit(request: string, family: VagueFamily): VagueHit | null {
   for (const phrase of family.phrases) {
     const span = findQuote(request, phrase);
-    if (span) {
+    if (span && !isInsideHedgePhrase(request, span)) {
       return {
         decision: family.decision,
         phrase: request.slice(span.start, span.end),

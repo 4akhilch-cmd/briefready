@@ -12,6 +12,7 @@ import { reviewWarnings } from '../core/warnings';
 import type { ReviewResult, Span } from '../core/types';
 import { AssumptionsLog } from './AssumptionsLog';
 import { BriefPanel } from './BriefPanel';
+import { ConflictsBox } from './ConflictsBox';
 import { OriginalRequest } from './OriginalRequest';
 import { QuestionsPanel } from './QuestionsPanel';
 import { ReviewList } from './ReviewList';
@@ -84,7 +85,7 @@ function SummaryBar({
 
 function buildTabs(props: ReviewScreenProps, onShow: (span: Span) => void): TabSpec[] {
   const { result, onEdit, onRemove } = props;
-  const questions = buildQuestions(result.items);
+  const questions = buildQuestions(result.items, result.conflicts, result.selectedOptions);
   return [
     {
       name: `Review (${String(result.items.length)})`,
@@ -122,6 +123,23 @@ function UndoBar({
   );
 }
 
+function IgnoredLines({ result }: { readonly result: ReviewResult }): ReactElement | null {
+  const lines = result.ignoredLines;
+  if (!lines || lines.length === 0) return null;
+  return (
+    <details className="card ignored-lines">
+      <summary>Not read as the client’s words ({lines.length})</summary>
+      <ul>
+        {lines.map((line) => (
+          <li key={`${line.sender}-${String(line.span.start)}`}>
+            <strong>{line.sender}:</strong> {line.text}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 /**
  * Renders the full review of one request.
  * @param props See {@link ReviewScreenProps}.
@@ -133,10 +151,12 @@ export function ReviewScreen(props: ReviewScreenProps): ReactElement {
   return (
     <>
       <SummaryBar result={result} onReset={props.onReset} onClear={props.onClear} />
+      <ConflictsBox conflicts={result.conflicts ?? []} onShow={setHighlight} />
       <UndoBar label={props.lastChange} onUndo={props.onUndo} />
       <div className="layout">
         <div>
           <OriginalRequest request={result.request} items={result.items} highlight={highlight} />
+          <IgnoredLines result={result} />
           <AssumptionsLog
             caught={result.caught}
             audit={auditSummary(result)}

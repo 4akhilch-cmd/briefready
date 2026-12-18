@@ -61,7 +61,7 @@ export const FIXTURES: readonly Fixture[] = [
     rules: {
       deliverable: 'confirmed',
       budget: 'confirmed',
-      deadline: 'confirmed',
+      deadline: 'unclear',
       content: 'missing',
       done: 'missing',
     },
@@ -73,7 +73,7 @@ export const FIXTURES: readonly Fixture[] = [
     rules: {
       deliverable: 'confirmed',
       content: 'confirmed',
-      deadline: 'confirmed',
+      deadline: 'unclear',
       budget: 'missing',
     },
   },

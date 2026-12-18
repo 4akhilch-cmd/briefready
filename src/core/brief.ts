@@ -20,21 +20,56 @@ export interface Brief {
   readonly settled: string;
 }
 
+const LEADING_PREFIXES = [
+  'actually ',
+  'please ',
+  'make it ',
+  'i want ',
+  'we want ',
+  'i need ',
+  'we need ',
+  'should have ',
+  'must have ',
+  'need ',
+  'want ',
+  'add ',
+  'just ',
+  'only ',
+];
+
+/** Strips leading request verbs ("make it 6 pages" → "6 pages") and capitalises. */
+export function normaliseDeliverable(value: string): string {
+  let out = value.trim();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const lower = out.toLowerCase();
+    const match = LEADING_PREFIXES.find((p) => lower.startsWith(p));
+    if (match) {
+      out = out.slice(match.length).trim();
+      changed = true;
+    }
+  }
+  if (out.length === 0) return value.trim();
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}
+
 /** Builds the brief from the (possibly user-edited) review. */
 export function buildBrief(result: Pick<ReviewResult, 'request' | 'projectType' | 'items'>): Brief {
-  const confirmed = result.items.filter((i) => i.label === 'confirmed');
+  const active = result.items.filter((i) => !i.superseded);
+  const confirmed = active.filter((i) => i.label === 'confirmed');
   const { settled, total } = settledCount(result);
   const openDecisions = checklistFor(result.projectType).filter((d) => !isSettled(result.items, d));
   return {
     request: result.request,
     confirmed,
-    excluded: result.items.filter((i) => i.label === 'excluded'),
+    excluded: active.filter((i) => i.label === 'excluded'),
     deliverables: confirmed
       .filter((i) => DELIVERABLE_DECISIONS.includes(i.decision))
-      .map((i) => i.value),
+      .map((i) => normaliseDeliverable(i.value)),
     open: openDecisions.map((d) => ({
       title: DECISIONS[d].title,
-      detail: openDetail(result.items, d),
+      detail: openDetail(active, d),
     })),
     settled: `${String(settled)} of ${String(total)} decisions settled`,
   };

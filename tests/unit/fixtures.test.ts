@@ -63,7 +63,11 @@ describe('20-request fixture suite (adversarial AI output)', () => {
         },
       ];
       const review = buildReview({ request: f.text, proposals: invented, mode: 'ai' });
-      expect(review.caught.filter((c) => c.kind === 'dropped')).toHaveLength(3);
+      expect(
+        review.caught.filter(
+          (c) => c.kind === 'dropped' && c.reason === 'quote not found in the client message',
+        ),
+      ).toHaveLength(3);
       expect(unbackedConfirmed(review)).toBe(0);
     }
   });

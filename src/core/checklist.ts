@@ -49,14 +49,14 @@ export const DECISIONS: Readonly<Record<DecisionId, DecisionInfo>> = {
     title: 'Deadline',
     risk: 3,
     missingQuestion: 'What is the target launch or delivery date?',
-    unclearQuestion: ask(SAID, '— what is the exact date you need it by?'),
+    unclearQuestion: ask(SAID, '— which exact date do you need it by?'),
   },
   budget: {
     id: 'budget',
     title: 'Budget',
     risk: 3,
     missingQuestion: 'What budget range do you have in mind?',
-    unclearQuestion: ask(SAID, '— what budget range is that in numbers?'),
+    unclearQuestion: ask(SAID, '— what is your maximum budget in ₹?'),
   },
   content: {
     id: 'content',
@@ -144,12 +144,23 @@ const WEB_WORDS = [
   'web page',
   'webpage',
   'homepage',
+  'pages',
+  'page',
+  'store',
+  'shop',
+  'domain',
+  'hosting',
 ];
 const WEB_PATTERN = new RegExp(String.raw`\b(?:${WEB_WORDS.join('|')})\b`, 'i');
+const INDIC_WEB_PATTERN = /वेबसाइट|ऐप|पेज/;
+const PRINT_ONLY = /\b(?:brochure|flyer|poster|magazine|booklet|print-ready)\b/i;
+const STRONG_WEB =
+  /\b(?:website|web site|web app|webapp|landing page|domain|hosting|online store|online shop|ecommerce|e-commerce|portal|wordpress|shopify|saas)\b/i;
 
 /** Chooses the checklist from the request text (web unless nothing web-like is mentioned). */
 export function detectProjectType(request: string): ProjectType {
-  return WEB_PATTERN.test(request) ? 'web' : 'general';
+  if (PRINT_ONLY.test(request) && !STRONG_WEB.test(request)) return 'general';
+  return WEB_PATTERN.test(request) || INDIC_WEB_PATTERN.test(request) ? 'web' : 'general';
 }
 
 /** Returns the decisions to check for a project type. */

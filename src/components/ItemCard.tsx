@@ -56,11 +56,15 @@ function ItemActions({ item, onShow, onRemove, onStartEdit }: ItemViewProps): Re
 }
 
 function ItemView({ item, onShow, onRemove, onStartEdit }: ItemViewProps): ReactElement {
+  const cls = `item label-${item.label}${item.superseded ? ' item-superseded' : ''}`;
   return (
-    <li className={`item label-${item.label}`}>
+    <li className={cls}>
       <span className="badge">{LABEL_TEXT[item.label]}</span>
       <div className="item-body">
-        <p className="item-title">{DECISIONS[item.decision].title}</p>
+        <p className="item-title">
+          {DECISIONS[item.decision].title}
+          {item.source === 'reply' ? <span className="source-tag">[Reply]</span> : null}
+        </p>
         <p className="item-value">{item.value}</p>
         {item.quote ? <p className="quote">“{item.quote}”</p> : null}
         {item.reason ? <p className="reason">{item.reason}</p> : null}

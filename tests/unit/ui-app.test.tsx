@@ -115,11 +115,15 @@ describe('<App /> review journey', () => {
 
   it('cancels an edit and deletes an item', async () => {
     await reviewBakery();
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Budget: Around ₹20k' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Edit Budget: ≈ ₹20k (approximate)' }),
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete Budget: Around ₹20k' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Delete Budget: ≈ ₹20k (approximate)' }),
+    );
     expect(settled()).toContain('1 of 10');
-    expect(screen.getByText(/Deleted Budget: Around ₹20k/)).toBeTruthy();
+    expect(screen.getByText(/Deleted Budget: ≈ ₹20k \(approximate\)/)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(settled()).toContain('2 of 10');
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
