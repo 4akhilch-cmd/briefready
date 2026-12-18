@@ -1,6 +1,6 @@
 # Rules for the coding agent
 
-This repo is judged on: **JUDGING_CRITERIA** (copy them from the event page). Every change must keep or improve all of them. Read `docs/SPEC.md` first.
+This repo is judged on: **Completeness (25), Three improvements delivered (20), Reliability (20), Usability and real-world fit (20), Documentation and roadmap (15)**. Every change must keep or improve all of them. Read `docs/SPEC.md` first.
 
 ## Code quality first (HIGH-impact criterion, and our weakest: 89 twice)
 - **No duplicate code.** `npm run dupes` (jscpd) fails on any copied block of 5+ lines. Two similar functions? Extract one helper that takes the difference as a parameter. Never raise the jscpd limits or add ignores to pass.
