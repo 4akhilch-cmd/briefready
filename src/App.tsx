@@ -37,6 +37,34 @@ function StartScreen({ review }: { readonly review: ReturnType<typeof useReview>
   );
 }
 
+function renderReview(
+  review: ReturnType<typeof useReview>,
+  result: NonNullable<
+    Extract<ReturnType<typeof useReview>['state'], { status: 'ready' }>['result']
+  >,
+): ReactElement {
+  return (
+    <ReviewScreen
+      result={result}
+      onEdit={review.edit}
+      onRemove={review.remove}
+      onToggleOption={review.toggleOption}
+      onExcludeOption={review.excludeOption}
+      replyBusy={review.replyBusy}
+      canUndoReply={review.canUndoReply}
+      onApplyReply={(text) => {
+        void review.applyClientReply(text);
+      }}
+      onResolveConflict={review.resolveConflict}
+      onUndoReply={review.undoReply}
+      lastChange={review.lastChange}
+      onUndo={review.undo}
+      onReset={review.reset}
+      onClear={review.clearSaved}
+    />
+  );
+}
+
 /**
  * Renders the whole app.
  * @param props See {@link AppProps}.
@@ -62,17 +90,7 @@ export function App(props: AppProps = {}): ReactElement {
         </ul>
       </header>
       {state.status === 'ready' ? (
-        <ReviewScreen
-          result={state.result}
-          onEdit={review.edit}
-          onRemove={review.remove}
-          onToggleOption={review.toggleOption}
-          onExcludeOption={review.excludeOption}
-          lastChange={review.lastChange}
-          onUndo={review.undo}
-          onReset={review.reset}
-          onClear={review.clearSaved}
-        />
+        renderReview(review, state.result)
       ) : (
         <StartScreen review={review} />
       )}

@@ -1,7 +1,7 @@
 /**
  * @module hooks/useReview
  * State for one review: request → proposals (AI or keyword rules) → checks
- * in `src/core` → user edits. Components never call the network themselves.
+ * in `src/core` → user edits, options, and client replies.
  */
 import { useState } from 'react';
 import { DECISIONS } from '../core/checklist';
@@ -17,6 +17,7 @@ import {
   saveDraft,
   type DraftStorage,
 } from '../lib/draft-store';
+import { useReply, type UseReply } from './useReply';
 
 /** Where the review is. */
 export type ReviewState =
@@ -25,7 +26,7 @@ export type ReviewState =
   | { readonly status: 'ready'; readonly result: ReviewResult };
 
 /** What `useReview` returns to components. */
-export interface UseReview {
+export interface UseReview extends Omit<UseReply, 'clearReplyHistory'> {
   readonly state: ReviewState;
   readonly submit: (text: string) => Promise<void>;
   /** Applies an edit; false when a note is required but missing. */
@@ -141,15 +142,40 @@ export interface UseReviewOptions {
   readonly storage?: DraftStorage | null;
 }
 
+function useReviewActions(
+  draft: ReturnType<typeof useDraft>,
+  clearAll: () => void,
+  setState: (s: ReviewState) => void,
+  show: (r: ReviewResult) => void,
+) {
+  const reset = (): void => {
+    clearAll();
+    setState({ status: 'idle' });
+  };
+  return {
+    reset,
+    resume: () => {
+      if (draft.saved) setState({ status: 'ready', result: draft.saved });
+    },
+    clearSaved: () => {
+      draft.clear();
+      reset();
+    },
+    runSubmit: async (text: string, fetchFn?: FetchLike): Promise<void> => {
+      clearAll();
+      setState({ status: 'loading' });
+      show(await fetchReview(text.trim(), fetchFn));
+    },
+  };
+}
+
 /**
- * Manages one request review, the user's edits, and the browser-saved draft.
- * @param options Optional fetch and storage implementations.
+ * Manages one request review, the user's edits, options, replies, and saved draft.
+ * @param opts Optional fetch and storage implementations.
  * @returns State plus actions.
  */
-export function useReview({
-  fetchFn,
-  storage = defaultStorage(),
-}: UseReviewOptions = {}): UseReview {
+export function useReview(opts: UseReviewOptions = {}): UseReview {
+  const { fetchFn, storage = defaultStorage() } = opts;
   const [state, setState] = useState<ReviewState>({ status: 'idle' });
   const draft = useDraft(storage);
   const show = (result: ReviewResult): void => {
@@ -158,30 +184,24 @@ export function useReview({
   };
   const history = useItemChanges(state, show);
   const options = useOptionActions(state, show);
+  const current = state.status === 'ready' ? state.result : null;
+  const { clearReplyHistory, ...reply } = useReply(current, show, fetchFn);
+  const { runSubmit, ...lifecycle } = useReviewActions(
+    draft,
+    () => {
+      history.clear();
+      clearReplyHistory();
+    },
+    setState,
+    show,
+  );
   return {
     state,
     hasSaved: draft.saved !== null,
-    lastChange: history.lastChange,
-    undo: history.undo,
-    submit: async (text: string): Promise<void> => {
-      history.clear();
-      setState({ status: 'loading' });
-      show(await fetchReview(text.trim(), fetchFn));
-    },
-    edit: history.edit,
-    remove: history.remove,
-    reset: () => {
-      history.clear();
-      setState({ status: 'idle' });
-    },
-    resume: () => {
-      if (draft.saved) setState({ status: 'ready', result: draft.saved });
-    },
-    clearSaved: () => {
-      draft.clear();
-      setState({ status: 'idle' });
-    },
-    toggleOption: options.toggleOption,
-    excludeOption: options.excludeOption,
+    ...history,
+    ...options,
+    ...reply,
+    ...lifecycle,
+    submit: (text: string) => runSubmit(text, fetchFn),
   };
 }

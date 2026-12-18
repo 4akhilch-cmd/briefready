@@ -91,7 +91,7 @@ export const RULES: readonly Rule[] = [
   rule('budget', [
     `${CURRENCY}\\s?\\d[\\d,.]*\\s?${UNIT}?\\b`,
     `\\b\\d[\\d,.]*\\s?${UNIT}\\b`,
-    `\\bbudget\\s+(?:is\\s+)?(?:around\\s+|approx\\s+|max\\s+)?\\d[\\d,.]*\\s?${UNIT}?\\b`,
+    `\\bbudget\\s+(?:is\\s+|can\\s+go\\s+(?:up\\s+)?to\\s+|up\\s+to\\s+)?(?:around\\s+|approx\\s+|max\\s+)?${CURRENCY}?\\s?\\d[\\d,.]*\\s?${UNIT}?\\b`,
     `\\bbudget\\s+(?:is\\s+)?(?:not\\s+(?:fixed|decided|sure|final)|tbd)\\b`,
   ]),
   rule('deadline', [

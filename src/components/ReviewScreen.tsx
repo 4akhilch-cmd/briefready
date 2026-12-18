@@ -15,6 +15,7 @@ import { BriefPanel } from './BriefPanel';
 import { ConflictsBox } from './ConflictsBox';
 import { OriginalRequest } from './OriginalRequest';
 import { QuestionsPanel } from './QuestionsPanel';
+import { ReplyBox } from './ReplyBox';
 import { ReviewList } from './ReviewList';
 import { SettledMeter } from './SettledMeter';
 import { Tabs, type TabSpec } from './Tabs';
@@ -26,6 +27,11 @@ export interface ReviewScreenProps {
   readonly onRemove: (id: string) => void;
   readonly onToggleOption?: (itemId: string, option: string) => void;
   readonly onExcludeOption?: (option: string) => void;
+  readonly replyBusy?: boolean;
+  readonly canUndoReply?: boolean;
+  readonly onApplyReply?: (text: string) => void;
+  readonly onResolveConflict?: (conflictId: string, choice: 'original' | 'reply') => void;
+  readonly onUndoReply?: () => void;
   readonly lastChange: string | null;
   readonly onUndo: () => void;
   readonly onReset: () => void;
@@ -162,11 +168,25 @@ export function ReviewScreen(props: ReviewScreenProps): ReactElement {
   return (
     <>
       <SummaryBar result={result} onReset={props.onReset} onClear={props.onClear} />
-      <ConflictsBox conflicts={result.conflicts ?? []} onShow={setHighlight} />
+      <ConflictsBox
+        conflicts={result.conflicts ?? []}
+        onShow={setHighlight}
+        {...(props.onResolveConflict ? { onResolve: props.onResolveConflict } : {})}
+      />
       <UndoBar label={props.lastChange} onUndo={props.onUndo} />
       <div className="layout">
         <div>
           <OriginalRequest request={result.request} items={result.items} highlight={highlight} />
+          {props.onApplyReply && props.onUndoReply ? (
+            <ReplyBox
+              version={result.version ?? 1}
+              replies={result.replies ?? []}
+              busy={props.replyBusy ?? false}
+              canUndoReply={props.canUndoReply ?? false}
+              onApplyReply={props.onApplyReply}
+              onUndoReply={props.onUndoReply}
+            />
+          ) : null}
           <IgnoredLines result={result} />
           <AssumptionsLog
             caught={result.caught}

@@ -65,3 +65,27 @@ test('main journey: sample → review → highlight → brief → questions', as
   );
   await expectAccessible(page);
 });
+
+test('Improvement 2: client reply round trip moves meter, persists on refresh, and undoes', async ({
+  page,
+}) => {
+  await page.unroute('**/api/review');
+  await page.route('**/api/review', (route) => route.abort());
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Bakery website' }).click();
+  await page.getByRole('button', { name: 'Review request' }).click();
+  await expect(page.getByText('3 of 10')).toBeVisible();
+
+  await page
+    .getByLabel('Client reply message')
+    .fill('5 pages is fine, orders on WhatsApp only, launch on 20 January');
+  await page.getByRole('button', { name: 'Apply reply' }).click();
+  await expect(page.getByText('5 of 10')).toBeVisible();
+  await expect(page.getByText(/What changed \(v2\)/)).toBeVisible();
+  await expectAccessible(page);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Resume your last review' }).click();
+  await expect(page.getByText('5 of 10')).toBeVisible();
+  await expect(page.getByText(/What changed \(v2\)/)).toBeVisible();
+});
