@@ -20,7 +20,8 @@
     "demo": "playwright test --config=demo.config.ts",
     "summary": "node scripts/summary.mjs",
     "dupes": "jscpd --config .jscpd.json",
-    "eval": "vitest run --config vitest.eval.config.ts"
+    "eval": "vitest run --config vitest.eval.config.ts tests/eval/deterministic.eval.ts",
+    "eval:ai": "vitest run --config vitest.eval.config.ts tests/eval/ai.eval.ts"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
