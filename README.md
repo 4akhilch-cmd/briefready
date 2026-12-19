@@ -20,7 +20,7 @@ Turn a messy, vague client request into an evidence-backed project brief, priori
 - **Improvement 1 — Option cards for vague terms (`src/core/options.ts`, `OptionChips.tsx`):** every Unclear item shows _"Builder could read / Client could read"_ plus 2–3 concrete choices that drop into client questions as `(a) … (b) …`, with one-click **"Not included"** for out-of-scope options.
 - **Improvement 2 — Client-reply round trip (`src/core/reply.ts`, `ReplyBox.tsx`):** paste a client reply hours later (persisted in `localStorage`); runs the same 3 checks on the reply, marks answered items Confirmed `[Reply]`, flags budget/deadline/pages conflicts with **Keep original / Use reply**, logs _"What changed (v2)"_ and _"Not matched"_, and supports **Undo last reply**.
 - **Improvement 3 — One-page sign-off summary (`src/core/signoff.ts`, `SignOffPanel.tsx`):** printable A4 client approval sheet with `[Quote]` / `[Reply]` / `[User-noted]` traceability badges, **"Not included"** and **"Maybe later (not in this price)"** sections, live blocker gate (_"Not ready for sign-off"_ → _"Copy the blocker questions"_ until 0 blockers remain → _"Print / Save as PDF"_), and computed traceability footer (`Lines: N · traced: N · untraced: 0`).
-- **Privacy & resilience (`src/lib/pii.ts`, `src/lib/api-client.ts`):** masks phone numbers, emails, UPI IDs, Aadhaar, and PAN before sending to Gemini and restores them locally; instant rules result (< 0.5 s) + background AI upgrade with 8 s timeout and 1 retry; live typing hints; Markdown (`.md`), WhatsApp, `.txt`, and A4 PDF exports; 15,000-character input cap.
+- **Privacy & resilience (`src/lib/pii.ts`, `src/lib/api-client.ts`, `src/core/share-link.ts`):** masks phone numbers, emails, UPI IDs, Aadhaar, and PAN before sending to Gemini and restores them locally; instant rules result (< 0.5 s) + background AI upgrade with 8 s timeout and 1 retry; **stateless `#q=` client answer link** with clickable options and `wa.me` WhatsApp send-back; **up to 10 saved briefs** in `localStorage` with one-click Open/Delete; live typing hints; Markdown (`.md`), WhatsApp, `.txt`, and A4 PDF exports; 15,000-character input cap.
 
 ## Architecture: "AI proposes, code decides"
 
@@ -91,6 +91,6 @@ npm ci
 cp .env.example .env.local   # optional: free key from https://aistudio.google.com/apikey
 npm run dev                  # works without a key (instant rules-only mode)
 npx vercel dev               # run locally with the /api/review serverless function
-npm run check                # lint, dupes, typecheck, 141 unit tests (≥95% cov), build, 16 e2e+axe tests
+npm run check                # lint, dupes, typecheck, 147 unit tests (≥95% cov), build, 18 e2e+axe tests
 npm run eval                 # offline deterministic eval (writes docs/EVAL.md)
 ```

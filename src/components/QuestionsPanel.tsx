@@ -1,24 +1,67 @@
 /**
  * @module components/QuestionsPanel
- * Risk-ranked client questions: tick which to send, edit, copy.
+ * Risk-ranked client questions: tick which to send, edit, copy, or copy a
+ * stateless client answer link (`#q=...`).
  */
 import { useState, type ReactElement } from 'react';
 import { DECISIONS } from '../core/checklist';
 import { formatQuestions } from '../core/questions';
+import { encodeClientLink } from '../core/share-link';
 import type { ClientQuestion } from '../core/types';
 import { CopyText } from './CopyText';
 
 /** Props for {@link QuestionsPanel}. */
 export interface QuestionsPanelProps {
   readonly questions: readonly ClientQuestion[];
+  readonly projectTitle?: string;
+  readonly selectedOptions?: Readonly<Record<string, readonly string[]>>;
+}
+
+function ShareLinkButton({
+  title,
+  chosen,
+  selectedOptions,
+}: {
+  readonly title: string;
+  readonly chosen: readonly ClientQuestion[];
+  readonly selectedOptions?: Readonly<Record<string, readonly string[]>>;
+}): ReactElement {
+  const [copied, setCopied] = useState(false);
+  const copyLink = (): void => {
+    const base = `${globalThis.location.origin}${globalThis.location.pathname}`;
+    const url = encodeClientLink(base, title, chosen, selectedOptions);
+    void navigator.clipboard.writeText(url);
+    setCopied(true);
+  };
+  return (
+    <div className="row share-bar">
+      <button
+        type="button"
+        className="secondary"
+        disabled={!chosen.some((q) => q.ticked)}
+        onClick={copyLink}
+      >
+        Copy client answer link
+      </button>
+      {copied ? (
+        <span className="hint" role="status">
+          Client link copied! Send it on WhatsApp or email.
+        </span>
+      ) : null}
+    </div>
+  );
 }
 
 /**
- * Renders the question checklist and the copyable message.
+ * Renders the question checklist, shareable client link button, and copyable message.
  * @param props See {@link QuestionsPanelProps}.
  * @returns The panel content.
  */
-export function QuestionsPanel({ questions }: QuestionsPanelProps): ReactElement {
+export function QuestionsPanel({
+  questions,
+  projectTitle = 'Project brief',
+  selectedOptions,
+}: QuestionsPanelProps): ReactElement {
   const [ticked, setTicked] = useState(() => questions.map((q) => q.ticked));
   if (questions.length === 0) return <p>No open questions: every checklist decision is settled.</p>;
   const chosen = questions.map((q, i) => ({ ...q, ticked: ticked[i] ?? false }));
@@ -44,6 +87,7 @@ export function QuestionsPanel({ questions }: QuestionsPanelProps): ReactElement
           </label>
         ))}
       </fieldset>
+      <ShareLinkButton title={projectTitle} chosen={chosen} selectedOptions={selectedOptions} />
       <CopyText
         key={message}
         label="Message to the client"

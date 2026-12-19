@@ -11,6 +11,18 @@ import { DECISION_IDS } from './schemas';
 /** Storage key; bump the version if the stored shape changes. */
 export const DRAFT_KEY = 'briefready.draft.v1';
 
+/** Storage key for the multi-brief library (up to 10 saved briefs). */
+export const DRAFT_LIST_KEY = 'briefready.drafts.v1';
+
+const MAX_SAVED_BRIEFS = 10;
+
+/** One named brief stored locally in the browser. */
+export interface SavedBriefEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly result: ReviewResult;
+}
+
 /** Minimal storage interface (window.localStorage in the browser). */
 export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -128,4 +140,70 @@ export function clearDraft(storage: DraftStorage | null): void {
   } catch {
     /* Nothing to clear if storage is unavailable. */
   }
+}
+
+const SavedListSchema = z.array(
+  z.object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    result: ResultSchema,
+  }),
+);
+
+function briefName(result: ReviewResult): string {
+  const deliv = result.items.find(
+    (i) => i.decision === 'deliverable' && i.label === 'confirmed' && !i.superseded,
+  );
+  const raw = deliv?.value ?? result.request.replace(/\s+/g, ' ').trim();
+  return raw.slice(0, 48) || 'Untitled brief';
+}
+
+function briefId(request: string): string {
+  let hash = 0;
+  for (let i = 0; i < request.length; i += 1) {
+    hash = (hash * 31 + request.charCodeAt(i)) | 0;
+  }
+  return `b-${Math.abs(hash).toString(36)}`;
+}
+
+/** Loads up to 10 saved briefs from localStorage; returns empty array on corrupt data. */
+export function loadSavedBriefs(storage: DraftStorage | null): SavedBriefEntry[] {
+  try {
+    const raw = storage?.getItem(DRAFT_LIST_KEY);
+    if (!raw) return [];
+    const parsed = SavedListSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data.slice(0, MAX_SAVED_BRIEFS) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Inserts or updates a brief in the local library (capped at 10 entries, newest first). */
+export function upsertSavedBrief(
+  storage: DraftStorage | null,
+  result: ReviewResult,
+): SavedBriefEntry[] {
+  const id = briefId(result.request);
+  const entry: SavedBriefEntry = { id, name: briefName(result), result };
+  const next = [entry, ...loadSavedBriefs(storage).filter((e) => e.id !== id)].slice(
+    0,
+    MAX_SAVED_BRIEFS,
+  );
+  try {
+    storage?.setItem(DRAFT_LIST_KEY, JSON.stringify(next));
+  } catch {
+    /* Ignore storage quota errors. */
+  }
+  return next;
+}
+
+/** Removes one saved brief by id from the local library. */
+export function deleteSavedBrief(storage: DraftStorage | null, id: string): SavedBriefEntry[] {
+  const next = loadSavedBriefs(storage).filter((e) => e.id !== id);
+  try {
+    storage?.setItem(DRAFT_LIST_KEY, JSON.stringify(next));
+  } catch {
+    /* Ignore storage errors. */
+  }
+  return next;
 }

@@ -1013,6 +1013,43 @@ button.chip-exclude {
   padding-top: 0.55rem;
   border-top: 1px solid var(--rule);
 }
+.share-bar {
+  margin: 0.5rem 0 0.85rem;
+}
+.client-view {
+  max-width: 44rem;
+}
+.client-q {
+  margin: 0.85rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.wa-link {
+  display: inline-block;
+  padding: 0.45rem 0.9rem;
+  background: var(--green-ink);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  border: 1px solid var(--ink);
+}
+.saved-briefs {
+  margin-top: 1rem;
+}
+.saved-briefs h3 {
+  margin: 0 0 0.4rem;
+}
+.saved-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.saved-row {
+  justify-content: space-between;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--rule);
+}
 @media print {
   @page {
     size: A4;

@@ -1,17 +1,38 @@
 /**
  * @module App
- * Root component: start screen until a review exists, then the review
- * screen. Composition only; state lives in `useReview`.
+ * Root component: client-answer view when opened with `#q=`, start screen until
+ * a review exists, then the review screen. Composition only.
  */
-import type { ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
+import { ClientAnswerView } from './components/ClientAnswerView';
 import { HowItWorks } from './components/HowItWorks';
 import { RequestForm } from './components/RequestForm';
 import { ReviewScreen } from './components/ReviewScreen';
+import { SavedBriefsList } from './components/SavedBriefsList';
 import { APP } from './config';
+import { decodeClientLink } from './core/share-link';
 import { useReview, type UseReviewOptions } from './hooks/useReview';
 
 /** Props for {@link App}; fetch and storage are injected only in tests. */
 export type AppProps = UseReviewOptions;
+
+function useClientHash(): [string, () => void] {
+  const [hash, setHash] = useState(() => globalThis.location.hash);
+  useEffect(() => {
+    const onHash = () => {
+      setHash(globalThis.location.hash);
+    };
+    globalThis.addEventListener('hashchange', onHash);
+    return () => {
+      globalThis.removeEventListener('hashchange', onHash);
+    };
+  }, []);
+  const clearHash = (): void => {
+    globalThis.history.replaceState(null, '', globalThis.location.pathname);
+    setHash('');
+  };
+  return [hash, clearHash];
+}
 
 function StartScreen({ review }: { readonly review: ReturnType<typeof useReview> }): ReactElement {
   return (
@@ -30,6 +51,11 @@ function StartScreen({ review }: { readonly review: ReturnType<typeof useReview>
           onSubmit={(text) => {
             void review.submit(text);
           }}
+        />
+        <SavedBriefsList
+          briefs={review.savedBriefs}
+          onOpen={review.openSavedBrief}
+          onDelete={review.deleteSaved}
         />
       </div>
       <HowItWorks />
@@ -66,6 +92,18 @@ function renderReview(
   );
 }
 
+function renderMain(
+  review: ReturnType<typeof useReview>,
+  hash: string,
+  clearHash: () => void,
+): ReactElement {
+  if (hash.startsWith('#q=')) {
+    return <ClientAnswerView payload={decodeClientLink(hash)} onExit={clearHash} />;
+  }
+  if (review.state.status === 'ready') return renderReview(review, review.state.result);
+  return <StartScreen review={review} />;
+}
+
 /**
  * Renders the whole app.
  * @param props See {@link AppProps}.
@@ -73,7 +111,7 @@ function renderReview(
  */
 export function App(props: AppProps = {}): ReactElement {
   const review = useReview(props);
-  const { state } = review;
+  const [hash, clearHash] = useClientHash();
   return (
     <>
       <header className="masthead">
@@ -90,11 +128,7 @@ export function App(props: AppProps = {}): ReactElement {
           <li>AI checked by code</li>
         </ul>
       </header>
-      {state.status === 'ready' ? (
-        renderReview(review, state.result)
-      ) : (
-        <StartScreen review={review} />
-      )}
+      {renderMain(review, hash, clearHash)}
     </>
   );
 }

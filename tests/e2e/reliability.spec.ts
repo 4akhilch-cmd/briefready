@@ -151,4 +151,25 @@ test.describe('Reliability matrix (§6)', () => {
       [],
     );
   });
+
+  test('stateless client answer link (#q=) and corrupt fragment recovery + saved briefs library', async ({
+    page,
+  }) => {
+    await page.route('**/api/review', (route) => route.abort());
+    await page.goto('/#q=corrupt-invalid-fragment');
+    await expect(page.getByText(/invalid or incomplete/i)).toBeVisible();
+    await page.getByRole('button', { name: 'Open BriefReady' }).click();
+
+    await page.getByRole('button', { name: 'Bakery website' }).click();
+    await page.getByRole('button', { name: 'Review request' }).click();
+    await page.getByRole('button', { name: 'New request' }).click();
+    await expect(page.getByText(/Saved briefs \(1\)/)).toBeVisible();
+
+    const axe = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual(
+      [],
+    );
+  });
 });

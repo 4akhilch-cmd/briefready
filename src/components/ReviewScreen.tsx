@@ -102,6 +102,7 @@ function SummaryBar({
 
 function buildTabs(props: ReviewScreenProps, onShow: (span: Span) => void): TabSpec[] {
   const { result, onEdit, onRemove, onToggleOption, onExcludeOption } = props;
+  const brief = buildBrief(result);
   const questions = buildQuestions(result.items, result.conflicts, result.selectedOptions);
   return [
     {
@@ -119,10 +120,17 @@ function buildTabs(props: ReviewScreenProps, onShow: (span: Span) => void): TabS
         />
       ),
     },
-    { name: 'Draft brief', panel: <BriefPanel brief={buildBrief(result)} questions={questions} /> },
+    { name: 'Draft brief', panel: <BriefPanel brief={brief} questions={questions} /> },
     {
       name: `Questions (${String(questions.length)})`,
-      panel: <QuestionsPanel key={questions.map((q) => q.text).join('|')} questions={questions} />,
+      panel: (
+        <QuestionsPanel
+          key={questions.map((q) => q.text).join('|')}
+          questions={questions}
+          projectTitle={brief.deliverables[0] ?? 'Project brief'}
+          {...(result.selectedOptions ? { selectedOptions: result.selectedOptions } : {})}
+        />
+      ),
     },
     {
       name: 'Sign-off summary',

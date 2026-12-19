@@ -13,9 +13,13 @@ import { requestReview, type FetchLike } from '../lib/api-client';
 import {
   clearDraft,
   defaultStorage,
+  deleteSavedBrief,
   loadDraft,
+  loadSavedBriefs,
   saveDraft,
+  upsertSavedBrief,
   type DraftStorage,
+  type SavedBriefEntry,
 } from '../lib/draft-store';
 import { useReply, type UseReply } from './useReply';
 
@@ -48,6 +52,12 @@ export interface UseReview extends Omit<UseReply, 'clearReplyHistory'> {
   readonly excludeOption: (option: string) => void;
   /** True while an AI upgrade is in flight over the instant rules result. */
   readonly checkingAi: boolean;
+  /** Up to 10 saved briefs in this browser. */
+  readonly savedBriefs: readonly SavedBriefEntry[];
+  /** Opens a saved brief from the local library by id. */
+  readonly openSavedBrief: (id: string) => void;
+  /** Deletes one saved brief from the local library by id. */
+  readonly deleteSaved: (id: string) => void;
 }
 
 /** Gets proposals from the API, or from local keyword rules if the network fails. */
@@ -64,18 +74,23 @@ async function fetchReview(text: string, fetchFn?: FetchLike): Promise<ReviewRes
   }
 }
 
-/** Saved-draft state: what is stored, plus save and clear actions. */
+/** Saved-draft state: latest draft + up to 10 named briefs in localStorage. */
 function useDraft(storage: DraftStorage | null) {
   const [saved, setSaved] = useState<ReviewResult | null>(() => loadDraft(storage));
+  const [briefs, setBriefs] = useState<SavedBriefEntry[]>(() => loadSavedBriefs(storage));
   const persist = (result: ReviewResult): void => {
     saveDraft(storage, result);
     setSaved(result);
+    setBriefs(upsertSavedBrief(storage, result));
   };
   const clear = (): void => {
     clearDraft(storage);
     setSaved(null);
   };
-  return { saved, persist, clear };
+  const removeBrief = (id: string): void => {
+    setBriefs(deleteSavedBrief(storage, id));
+  };
+  return { saved, briefs, persist, clear, removeBrief };
 }
 
 /** One step of undo: the items before a change, and what the change was. */
@@ -186,7 +201,7 @@ function useReviewActions(
 }
 
 /**
- * Manages one request review, the user's edits, options, replies, and saved draft.
+ * Manages one request review, the user's edits, options, replies, and saved drafts.
  * @param opts Optional fetch and storage implementations.
  * @returns State plus actions.
  */
@@ -214,6 +229,12 @@ export function useReview(opts: UseReviewOptions = {}): UseReview {
   return {
     state,
     hasSaved: draft.saved !== null,
+    savedBriefs: draft.briefs,
+    openSavedBrief: (id: string) => {
+      const found = draft.briefs.find((b) => b.id === id);
+      if (found) setState({ status: 'ready', result: found.result });
+    },
+    deleteSaved: draft.removeBrief,
     ...history,
     ...options,
     ...reply,
